@@ -29,10 +29,16 @@ Acceptance criteria:
 
 ### REQ-AUTH-03 Roles
 Acceptance criteria:
-1. A guest can see services, masters and free time only. Other actions return `401`.
+1. A guest can see services, masters and free time and can prepare a booking. Other actions return `401`.
 2. A client can see and change only their own bookings. Another client's booking returns `403`.
 3. Admin actions return `403` for a client.
 4. An admin cannot create bookings (`403`).
+
+### REQ-AUTH-05 Return after login
+Acceptance criteria:
+1. A guest who confirms a prepared booking, or opens a page for users only, is sent to the login page.
+2. After login or registration the user returns to that page. The chosen service, master, date and time are kept.
+3. A return address on another website is ignored.
 
 ### REQ-AUTH-04 Password storage
 Acceptance criteria:
@@ -66,6 +72,7 @@ Acceptance criteria:
 1. Free times are offered in 30-minute steps from the start of the working day.
 2. A time is offered only if the whole visit fits into working hours and does not overlap a booking that is not cancelled.
 3. Past times and days off have no free time.
+4. The home page shows the nearest free time of every master for the first service, up to two weeks ahead. Choosing it opens the booking page with this time selected.
 
 ## Bookings
 
@@ -106,6 +113,8 @@ Acceptance criteria:
 Acceptance criteria:
 1. A client sees only their own bookings.
 2. The admin sees all bookings with client contacts.
+3. The client sees the nearest future active booking separately, above the list.
+4. "Book again" on a completed or cancelled booking opens the booking page with the same service and master.
 
 ### REQ-BOOK-07 Statuses
 Every booking has one status: `created`, `confirmed`, `completed` or `cancelled`.
@@ -133,6 +142,13 @@ Acceptance criteria:
 5. The response contains `page`, `limit`, `total` and `totalPages`. A page after the last one is empty.
 6. Invalid values, or a first date later than the last date, return `400`.
 7. A client searches only their own bookings.
+
+### REQ-BOOK-09 Day view
+Acceptance criteria:
+1. The admin sees one day as a timeline with a column for every master. Time outside working hours is marked.
+2. Cancelled bookings are not on the timeline.
+3. The page shows the number of visits, of visits waiting for confirmation and of cancelled ones, and the total final price of visits that are not cancelled.
+4. Choosing a visit opens its details with the actions allowed for its status (REQ-BOOK-07).
 
 ## Promo codes
 
@@ -190,11 +206,15 @@ Acceptance criteria:
 
 ### REQ-UI-01 Responsive layout
 Acceptance criteria:
-1. Pages are usable from 320 px wide without horizontal scrolling.
+1. Pages are usable from 320 px wide without horizontal scrolling. Only the list of days and the day timeline may scroll inside themselves.
 
 ### REQ-UI-02 Form errors
 Acceptance criteria:
 1. A validation error is shown next to its field, and the entered data stays in the form.
+
+### REQ-UI-03 Confirmation
+Acceptance criteria:
+1. Cancelling a booking and disabling a promo code must be confirmed in a dialog. "Go back" changes nothing.
 
 ## Out of scope
 

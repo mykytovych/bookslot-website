@@ -36,7 +36,7 @@
 |---|---|---|
 | 1 | Open `/login` | The login form is shown |
 | 2 | Enter the email and password | The password characters are hidden |
-| 3 | Click "Log in" | The "My bookings" page opens, the menu contains "Log out" |
+| 3 | Click the "Log in" button | The "My bookings" page opens, the menu contains "Log out" |
 
 **Postconditions:** log out
 
@@ -54,8 +54,8 @@
 | # | Step | Expected result |
 |---|---|---|
 | 1 | In both browsers open `/book` and choose the same service, master, date and time | The time is selected in both browsers |
-| 2 | In browser A click "Book" | "My bookings" opens, the new booking has the status `created` |
-| 3 | In browser B click "Book" | The message "This time is already booked" is shown, no booking is created |
+| 2 | In browser A click "Book this visit" | "My bookings" opens, the new booking has the status `created` |
+| 3 | In browser B click "Book this visit" | The message "This time is already booked" is shown, no booking is created |
 | 4 | In browser B look at the free times | The taken time is no longer offered |
 
 **Postconditions:** cancel the booking in browser A

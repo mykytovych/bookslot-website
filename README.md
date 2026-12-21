@@ -6,14 +6,22 @@ QA documentation: requirements, a test plan, templates, a Postman collection and
 
 **Stack:** Node.js, Express, SQLite, plain HTML, CSS and JavaScript.
 
+![Home page](docs/screenshots/home.jpg)
+
+| Booking | Admin day view |
+|---|---|
+| ![Booking page](docs/screenshots/booking.jpg) | ![Admin day view](docs/screenshots/admin-day.jpg) |
+
 ## Features
 
 - Registration and login, `client` and `admin` roles, hashed passwords
 - Services, masters and working hours
+- Nearest free time of every master on the home page
 - Booking visits; clients can move or cancel them up to 2 hours before the start
 - Protection from double booking and from booking in the past
 - Booking statuses: created, confirmed, completed, cancelled
 - Search, filters and pages in the booking list
+- Day view for the admin: a timeline for every master
 - Promo codes with an expiry date and a usage limit
 - User profile with a photo (JPG or PNG, up to 2 MB)
 - REST API with validation and Swagger UI

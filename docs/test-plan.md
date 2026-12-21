@@ -12,6 +12,7 @@ In scope:
 - search, filters and pages of the booking list
 - promo codes
 - user profile and photo upload
+- admin day view
 - REST API: validation, status codes, error format
 - data in the SQLite database
 - responsive layout
