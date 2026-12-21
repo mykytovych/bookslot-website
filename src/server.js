@@ -1,5 +1,8 @@
 import { app } from './app.js';
 import { config } from './config.js';
+import { prepareDatabase } from './seed.js';
+
+await prepareDatabase();
 
 const server = app.listen(config.port, config.host, (err) => {
   if (err) {

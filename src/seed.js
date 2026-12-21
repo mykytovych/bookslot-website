@@ -1,0 +1,95 @@
+import { config } from './config.js';
+import { createSchema, db, dropSchema, transaction } from './db.js';
+import { hashPassword } from './password.js';
+import { addDays, localNow, toMinutes, toTime, weekdayOf } from './time.js';
+
+// Demo accounts for local testing only
+const users = [
+  { name: 'Shop Admin', email: 'admin@bookslot.test', phone: '+380500000001', password: 'Admin123!', role: 'admin' },
+  { name: 'Ivan Petrenko', email: 'client@bookslot.test', phone: '+380500000002', password: 'Client123!', role: 'client' },
+  { name: 'Марія Коваленко', email: 'maria@bookslot.test', phone: '+380500000003', password: 'Client123!', role: 'client' },
+];
+
+const services = [
+  { name: 'Haircut', description: 'Consultation, wash, cut and styling', duration: 60, price: 500 },
+  { name: 'Beard trim', description: 'Shaping, trimming and beard oil', duration: 30, price: 300 },
+  { name: 'Haircut and beard', description: 'Full service in one visit', duration: 90, price: 700 },
+  { name: 'Hot towel shave', description: 'Classic straight razor shave', duration: 45, price: 400 },
+  { name: 'Kids haircut', description: 'For children under 12', duration: 45, price: 350 },
+];
+
+const masters = [
+  { name: 'Andrii Koval', bio: 'Classic cuts and fades', days: [1, 2, 3, 4, 5], hours: ['10:00', '19:00'] },
+  { name: 'Maksym Bondar', bio: 'Beards and straight razor shaves', days: [2, 3, 4, 5, 6], hours: ['11:00', '20:00'] },
+  { name: 'Olena Shevchuk', bio: 'Modern styles and kids haircuts', days: [3, 4, 5, 6, 7], hours: ['10:00', '18:00'] },
+];
+
+// Dates are relative to the day of seeding: the nth working day of that master
+const bookings = [
+  { client: 2, master: 1, service: 1, workday: 1, time: '12:00', status: 'created' },
+  { client: 2, master: 2, service: 2, workday: 2, time: '15:00', status: 'cancelled' },
+  { client: 3, master: 1, service: 3, workday: 1, time: '14:00', status: 'created' },
+  { client: 3, master: 3, service: 4, workday: 2, time: '11:30', status: 'created' },
+];
+
+function workdayDate({ days }, n) {
+  const step = Math.sign(n);
+  let date = localNow().date;
+  for (let left = Math.abs(n); left > 0; ) {
+    date = addDays(date, step);
+    if (days.includes(weekdayOf(date))) left -= 1;
+  }
+  return date;
+}
+
+export async function seed() {
+  const hashes = await Promise.all(users.map((user) => hashPassword(user.password)));
+  const now = new Date().toISOString();
+
+  transaction(() => {
+    const addUser = db.prepare(
+      'INSERT INTO users (name, email, phone, password_hash, role, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+    );
+    users.forEach((u, i) => addUser.run(u.name, u.email, u.phone, hashes[i], u.role, now));
+
+    const addService = db.prepare(
+      'INSERT INTO services (name, description, duration_min, price) VALUES (?, ?, ?, ?)',
+    );
+    for (const s of services) addService.run(s.name, s.description, s.duration, s.price);
+
+    const addMaster = db.prepare('INSERT INTO masters (name, bio) VALUES (?, ?)');
+    const addHours = db.prepare('INSERT INTO working_hours VALUES (?, ?, ?, ?)');
+    for (const m of masters) {
+      const { lastInsertRowid } = addMaster.run(m.name, m.bio);
+      for (const day of m.days) addHours.run(lastInsertRowid, day, ...m.hours);
+    }
+
+    const addBooking = db.prepare(
+      `INSERT INTO bookings
+         (client_id, master_id, service_id, date, start_time, end_time, price, status, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    );
+    for (const b of bookings) {
+      const service = services[b.service - 1];
+      const end = toTime(toMinutes(b.time) + service.duration);
+      const date = workdayDate(masters[b.master - 1], b.workday);
+      addBooking.run(b.client, b.master, b.service, date, b.time, end, service.price, b.status, now);
+    }
+  });
+}
+
+/** Creates the tables on every start and fills them only when the database is new. */
+export async function prepareDatabase() {
+  createSchema();
+  if (db.prepare('SELECT COUNT(*) AS n FROM users').get().n === 0) {
+    await seed();
+    console.log('Demo data added');
+  }
+}
+
+if (import.meta.main) {
+  dropSchema();
+  createSchema();
+  await seed();
+  console.log(`Database in ${config.dataDir} was reset to demo data`);
+}
