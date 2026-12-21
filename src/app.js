@@ -4,6 +4,8 @@ import { loadUser } from './auth.js';
 import { config } from './config.js';
 import { errorHandler, notFound } from './errors.js';
 import { authRouter } from './routes/auth.js';
+import { mastersRouter } from './routes/masters.js';
+import { servicesRouter } from './routes/services.js';
 
 export const app = express();
 
@@ -26,6 +28,8 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api', loadUser);
 app.use('/api/auth', authRouter);
+app.use('/api/services', servicesRouter);
+app.use('/api/masters', mastersRouter);
 
 app.use('/api', () => {
   throw notFound('API endpoint');
