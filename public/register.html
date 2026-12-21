@@ -13,7 +13,7 @@
     <main class="narrow">
       <h1>Sign up</h1>
       <div class="message error" id="message" role="alert"></div>
-      <form class="card" id="register-form" novalidate>
+      <form class="panel" id="register-form" novalidate>
         <label>Name <input name="name" autocomplete="name"></label>
         <label>Email <input name="email" type="email" autocomplete="email"></label>
         <label>Phone <input name="phone" type="tel" autocomplete="tel" placeholder="+380XXXXXXXXX"></label>
@@ -23,8 +23,13 @@
         </label>
         <button>Create account</button>
       </form>
-      <p style="margin-top: 16px">Already have an account? <a href="/login">Log in</a></p>
+      <p class="after-form">Already have an account? <a id="other-form" href="/login">Log in</a></p>
     </main>
-    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+    <footer>
+      <div class="inner">
+        <span>BookSlot barbershop, Kyiv. All times are local to the shop.</span>
+        <a href="/api-docs/">API documentation</a>
+      </div>
+    </footer>
   </body>
 </html>

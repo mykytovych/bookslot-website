@@ -1,5 +1,5 @@
 import { api, el, showMessage } from './common.js';
-import { bookingCard } from './booking-card.js';
+import { bookingRow } from './booking-card.js';
 
 const statuses = ['created', 'confirmed', 'completed', 'cancelled'];
 
@@ -17,13 +17,16 @@ function select(name, label, options) {
   );
 }
 
-/** Draws the filters, the bookings and the pager inside `container` and keeps them up to date. */
-export async function bookingList(container, message, { isAdmin }) {
+/**
+ * Draws the filters, the bookings and the pager inside `container` and keeps them up to date.
+ * `onChange` is called after a booking was changed. Returns a function that reloads the list.
+ */
+export async function bookingList(container, message, { isAdmin, onChange }) {
   const [services, masters] = await Promise.all([api('GET', '/services'), api('GET', '/masters')]);
 
   const filters = el(
     'form',
-    { className: 'card filters', id: 'filters' },
+    { className: 'panel', id: 'filters' },
     el(
       'div',
       { className: 'row' },
@@ -53,7 +56,16 @@ export async function bookingList(container, message, { isAdmin }) {
   );
   const list = el('div', { className: 'booking-list', id: 'bookings' });
   const pager = el('div', { className: 'pager', id: 'pager' });
-  container.replaceChildren(filters, list, pager);
+  container.replaceChildren(
+    el(
+      'details',
+      { className: 'filters', open: isAdmin },
+      el('summary', {}, 'Search and filters'),
+      filters,
+    ),
+    list,
+    pager,
+  );
 
   let page = 1;
 
@@ -74,7 +86,7 @@ export async function bookingList(container, message, { isAdmin }) {
       return load();
     }
     list.replaceChildren(
-      ...result.items.map((booking) => bookingCard(booking, { isAdmin, onDone })),
+      ...result.items.map((booking) => bookingRow(booking, { isAdmin, message, onDone })),
     );
     if (result.total === 0) list.append(el('p', {}, 'No bookings found'));
     pager.replaceChildren(
@@ -97,6 +109,7 @@ export async function bookingList(container, message, { isAdmin }) {
 
   async function onDone(text) {
     await show(page);
+    onChange?.();
     if (!message.textContent) showMessage(message, text, 'success');
   }
 
@@ -108,4 +121,5 @@ export async function bookingList(container, message, { isAdmin }) {
   filters.addEventListener('reset', () => setTimeout(() => show(1)));
 
   await load();
+  return () => show(page);
 }

@@ -13,25 +13,41 @@
     <main>
       <h1>Book a visit</h1>
       <div class="message error" id="message" role="alert"></div>
-      <form class="card" id="booking-form" novalidate>
-        <div class="row">
-          <label>Service <select name="serviceId"></select></label>
-          <label>Master <select name="masterId"></select></label>
-          <label>Date <input name="date" type="date"></label>
+      <form class="booking-layout" id="booking-form" novalidate>
+        <div class="steps">
+          <fieldset>
+            <legend>Service</legend>
+            <div class="choices" id="services"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Master</legend>
+            <div class="choices masters-choice" id="masters"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Date and time</legend>
+            <div class="days" id="days" role="group" aria-label="Next two weeks"></div>
+            <label class="other-date">Date <input name="date" type="date"></label>
+            <div class="slots" id="slots" role="group" aria-label="Free time"></div>
+            <span class="hint" id="slots-hint" role="status"></span>
+          </fieldset>
         </div>
-        <div class="field" id="slots-field">
-          <span id="slots-label">Free time</span>
-          <div class="slots" id="slots" role="group" aria-labelledby="slots-label"></div>
-          <span class="hint" id="slots-hint"></span>
-        </div>
-        <label>Promo code (optional)
-          <input name="promoCode" maxlength="20" autocomplete="off">
-          <span class="hint" id="promo-hint" aria-live="polite"></span>
-        </label>
-        <p id="summary" aria-live="polite"></p>
-        <div><button id="submit" disabled>Book</button></div>
+        <aside class="ticket" aria-label="Your visit">
+          <h2>Your visit</h2>
+          <dl id="summary" aria-live="polite"></dl>
+          <label id="promo-field" hidden>Promo code (optional)
+            <input name="promoCode" maxlength="20" autocomplete="off">
+            <span class="hint" id="promo-hint" aria-live="polite"></span>
+          </label>
+          <div class="total"><span>Total</span><span class="price" id="total"></span></div>
+          <button id="submit" disabled>Book</button>
+        </aside>
       </form>
     </main>
-    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+    <footer>
+      <div class="inner">
+        <span>BookSlot barbershop, Kyiv. All times are local to the shop.</span>
+        <a href="/api-docs/">API documentation</a>
+      </div>
+    </footer>
   </body>
 </html>

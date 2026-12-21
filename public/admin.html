@@ -14,20 +14,22 @@
       <h1>Admin</h1>
       <div class="message" id="message" role="status"></div>
       <div class="tabs" role="tablist">
-        <button role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="true">Bookings</button>
+        <button role="tab" id="tab-day" aria-controls="panel-day" aria-selected="true">Day</button>
+        <button role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="false">Bookings</button>
         <button role="tab" id="tab-services" aria-controls="panel-services" aria-selected="false">Services</button>
         <button role="tab" id="tab-promo" aria-controls="panel-promo" aria-selected="false">Promo codes</button>
       </div>
-      <div role="tabpanel" id="panel-bookings" aria-labelledby="tab-bookings">
+      <div role="tabpanel" id="panel-day" aria-labelledby="tab-day"></div>
+      <div role="tabpanel" id="panel-bookings" aria-labelledby="tab-bookings" hidden>
         <div id="booking-list"></div>
       </div>
       <div role="tabpanel" id="panel-services" aria-labelledby="tab-services" hidden>
-        <p><button id="add-service">Add service</button></p>
-        <div class="grid" id="services"></div>
+        <div id="service-toolbar"><button id="add-service">Add service</button></div>
+        <ul class="board" id="services"></ul>
       </div>
       <div role="tabpanel" id="panel-promo" aria-labelledby="tab-promo" hidden>
         <div class="message error" id="promo-message" role="alert"></div>
-        <form class="card filters" id="promo-form" novalidate>
+        <form class="panel" id="promo-form" novalidate>
           <div class="row">
             <label>Code <input name="code" maxlength="20" autocomplete="off"></label>
             <label>Discount, % <input name="discountPercent" type="number"></label>
@@ -36,7 +38,7 @@
           </div>
           <div><button>Add promo code</button></div>
         </form>
-        <div class="grid" id="promo-codes"></div>
+        <ul class="board" id="promo-codes"></ul>
       </div>
       <dialog id="service-dialog" aria-labelledby="service-dialog-title">
         <h2 id="service-dialog-title">Service</h2>
@@ -55,6 +57,11 @@
         </form>
       </dialog>
     </main>
-    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+    <footer>
+      <div class="inner">
+        <span>BookSlot barbershop, Kyiv. All times are local to the shop.</span>
+        <a href="/api-docs/">API documentation</a>
+      </div>
+    </footer>
   </body>
 </html>

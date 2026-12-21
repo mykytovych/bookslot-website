@@ -10,22 +10,34 @@
   </head>
   <body>
     <header class="site-header" id="site-header"></header>
-    <main>
+    <main class="home">
       <section class="hero">
-        <h1>Book your barber in a minute</h1>
-        <p>Pick a service, a master and a free time. You can move or cancel a visit up to 2 hours before it starts.</p>
-        <a class="button" href="/book">Book a visit</a>
+        <div class="hero-text">
+          <h1>Book a chair with your barber</h1>
+          <p>Choose a service, a master and a free time. Plans changed? Move or cancel the visit up to 2 hours before it starts.</p>
+          <a class="button" href="/book">Book a visit</a>
+          <h2 class="next-free-title" id="next-free-title">Next free times</h2>
+          <ul class="next-free" id="next-free" aria-labelledby="next-free-title">
+            <li><span class="wait">Looking for free chairs...</span></li>
+          </ul>
+        </div>
+        <img src="/img/shop.svg" alt="A red leather barber chair in front of a round mirror, next to a barber pole" width="760" height="660">
       </section>
       <div class="message error" id="message" role="alert"></div>
-      <section>
-        <h2>Services</h2>
-        <div class="grid" id="services"></div>
+      <section class="band">
+        <h2>Services and prices</h2>
+        <ul class="board" id="services"></ul>
       </section>
-      <section>
+      <section class="band pink">
         <h2>Masters</h2>
-        <div class="grid" id="masters"></div>
+        <div class="masters" id="masters"></div>
       </section>
     </main>
-    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+    <footer>
+      <div class="inner">
+        <span>BookSlot barbershop, Kyiv. All times are local to the shop.</span>
+        <a href="/api-docs/">API documentation</a>
+      </div>
+    </footer>
   </body>
 </html>

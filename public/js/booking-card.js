@@ -1,7 +1,10 @@
-import { $, api, el, formatDate, formatPrice, shopNow, shopToday, showMessage } from './common.js';
+import {
+  api, confirmAction, el, formatDate, formatPrice, shopNow, shopToday, showMessage, weekDays, weekdayOf,
+} from './common.js';
 import { slotPicker } from './slots.js';
 
-const field = (label, value) => el('div', {}, el('dt', {}, label), el('dd', {}, value));
+export const isOpen = (booking) => ['created', 'confirmed'].includes(booking.status);
+export const isAhead = (booking) => `${booking.date} ${booking.startTime}` > shopNow();
 
 function openReschedule(booking, onDone) {
   let time = null;
@@ -15,13 +18,18 @@ function openReschedule(booking, onDone) {
     'dialog',
     { 'aria-label': 'Reschedule booking' },
     el('h2', {}, 'Reschedule'),
-    el('p', { className: 'muted' }, `${booking.service.name}, ${booking.master.name}`),
+    el(
+      'p',
+      { className: 'muted' },
+      `${booking.service.name}, ${booking.master.name}. Now: ${formatDate(booking.date)}, ${booking.startTime}`,
+    ),
     message,
     el(
       'div',
       { className: 'form' },
       el('label', {}, 'New date ', dateInput),
-      el('div', { className: 'field' }, 'Free time', slots, hint),
+      slots,
+      hint,
       el('div', { className: 'actions' }, save, close),
     ),
   );
@@ -53,71 +61,94 @@ function openReschedule(booking, onDone) {
   refresh();
 }
 
-/** One booking. `onDone` is called with a text after every successful change. */
-export function bookingCard(booking, { isAdmin, onDone }) {
-  const run = async (button, action, text) => {
-    button.disabled = true;
-    try {
-      await action();
-      onDone(text);
-    } catch (error) {
+/** Buttons allowed for this booking, or null. `onDone` gets a text after every change. */
+export function bookingActions(booking, { isAdmin, message, onDone }) {
+  const actions = el('div', { className: 'actions' });
+
+  const add = (label, className, action, text) => {
+    const button = el('button', { className }, label);
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      try {
+        if (await action()) onDone(text);
+      } catch (error) {
+        showMessage(message, error.message);
+      }
       button.disabled = false;
-      showMessage($('#message'), error.message);
-    }
+    });
+    actions.append(button);
   };
 
-  const actions = el('div', { className: 'actions' });
-  const isOpen = ['created', 'confirmed'].includes(booking.status);
-  const isAhead = `${booking.date} ${booking.startTime}` > shopNow();
-
-  const nextStatus = { created: 'confirmed', confirmed: isAhead ? null : 'completed' }[booking.status];
+  const ahead = isAhead(booking);
+  const nextStatus = { created: 'confirmed', confirmed: ahead ? null : 'completed' }[booking.status];
   if (isAdmin && nextStatus) {
-    const next = el('button', {}, nextStatus === 'confirmed' ? 'Confirm' : 'Complete');
-    next.addEventListener('click', () =>
-      run(
-        next,
-        () => api('PATCH', `/bookings/${booking.id}/status`, { status: nextStatus }),
-        `The booking is ${nextStatus}`,
-      ),
+    add(
+      nextStatus === 'confirmed' ? 'Confirm' : 'Complete',
+      '',
+      async () => {
+        await api('PATCH', `/bookings/${booking.id}/status`, { status: nextStatus });
+        return true;
+      },
+      `The booking is ${nextStatus}`,
     );
-    actions.append(next);
   }
-
-  if (isOpen && isAhead) {
+  if (isOpen(booking) && ahead) {
     const move = el('button', { className: 'secondary' }, 'Reschedule');
     move.addEventListener('click', () => openReschedule(booking, onDone));
-    const cancel = el('button', { className: 'danger' }, 'Cancel');
-    cancel.addEventListener('click', () => {
-      if (!confirm(`Cancel booking #${booking.id}?`)) return;
-      run(cancel, () => api('POST', `/bookings/${booking.id}/cancel`), 'The booking was cancelled');
-    });
-    actions.append(move, cancel);
+    actions.append(move);
+    add(
+      'Cancel',
+      'danger',
+      async () => {
+        const question = `Cancel ${booking.service.name} on ${formatDate(booking.date)}, ${booking.startTime}?`;
+        if (!(await confirmAction(question, 'Cancel the visit'))) return false;
+        await api('POST', `/bookings/${booking.id}/cancel`);
+        return true;
+      },
+      'The booking was cancelled',
+    );
   }
+  if (!isAdmin && !isOpen(booking)) {
+    const query = new URLSearchParams({ service: booking.service.id, master: booking.master.id });
+    actions.append(el('a', { className: 'button secondary', href: `/book?${query}` }, 'Book again'));
+  }
+  return actions.children.length > 0 ? actions : null;
+}
 
+export function bookingRow(booking, options) {
+  const { date, client } = booking;
+  const month = new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', {
+    timeZone: 'UTC',
+    month: 'short',
+    year: 'numeric',
+  });
   return el(
     'article',
-    { className: 'card booking', id: `booking-${booking.id}` },
+    { className: `booking ${isOpen(booking) ? '' : 'closed'}`, id: `booking-${booking.id}` },
     el(
-      'header',
-      {},
-      el('h3', {}, `#${booking.id} ${booking.service.name}`),
+      'div',
+      { className: 'date' },
+      weekDays[weekdayOf(date) - 1],
+      el('b', {}, String(Number(date.slice(8)))),
+      month,
+    ),
+    el(
+      'div',
+      { className: 'info' },
+      el('h3', {}, booking.service.name),
+      el('span', {}, `${booking.startTime}-${booking.endTime}, ${booking.master.name}`),
+      options.isAdmin ? el('span', {}, `${client.name}, ${client.phone}, ${client.email}`) : null,
+      el('span', { className: 'muted' }, `Booking #${booking.id}`),
+    ),
+    el(
+      'div',
+      { className: 'side' },
+      el('span', { className: 'price' }, formatPrice(booking.finalPrice)),
+      booking.promoCode
+        ? el('span', { className: 'muted' }, `${booking.promoCode}, was ${formatPrice(booking.price)}`)
+        : null,
       el('span', { className: `status ${booking.status}` }, booking.status),
     ),
-    el(
-      'dl',
-      {},
-      field('Date', formatDate(booking.date)),
-      field('Time', `${booking.startTime}-${booking.endTime}`),
-      field('Master', booking.master.name),
-      field(
-        'Price',
-        booking.promoCode
-          ? `${formatPrice(booking.finalPrice)} (${formatPrice(booking.price)}, ${booking.promoCode})`
-          : formatPrice(booking.price),
-      ),
-      isAdmin ? field('Client', booking.client.name) : null,
-      isAdmin ? field('Contacts', `${booking.client.phone}, ${booking.client.email}`) : null,
-    ),
-    actions.children.length > 0 ? actions : null,
+    bookingActions(booking, options),
   );
 }

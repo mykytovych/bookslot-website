@@ -13,7 +13,7 @@
     <main class="narrow">
       <h1>Profile</h1>
       <div class="message" id="message" role="status"></div>
-      <div class="card photo">
+      <div class="photo">
         <img id="photo" src="/avatar.svg" alt="Your photo">
         <form id="photo-form" novalidate>
           <label>Photo
@@ -26,13 +26,18 @@
           </div>
         </form>
       </div>
-      <form class="card" id="profile-form" novalidate>
+      <form class="panel" id="profile-form" novalidate>
         <label>Name <input name="name" autocomplete="name"></label>
         <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
         <label>Email <input name="email" disabled></label>
         <button>Save</button>
       </form>
     </main>
-    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+    <footer>
+      <div class="inner">
+        <span>BookSlot barbershop, Kyiv. All times are local to the shop.</span>
+        <a href="/api-docs/">API documentation</a>
+      </div>
+    </footer>
   </body>
 </html>

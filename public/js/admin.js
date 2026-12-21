@@ -1,6 +1,8 @@
 import {
-  $, api, clearErrors, el, formatDate, formatPrice, initPage, onSubmit, shopToday, showMessage,
+  $, api, clearErrors, confirmAction, el, formatDate, formatPrice, initPage, onSubmit,
+  shopToday, showMessage,
 } from './common.js';
+import { dayView } from './admin-day.js';
 import { bookingList } from './booking-list.js';
 
 await initPage({ role: 'admin' });
@@ -22,9 +24,18 @@ for (const button of document.querySelectorAll('[data-close]')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
 
-// Bookings
+// Day and bookings: a change in one of them reloads the other
 
-const loadBookings = () => bookingList($('#booking-list'), message, { isAdmin: true });
+let reloadDay;
+let reloadList;
+
+async function loadBookings() {
+  reloadDay = await dayView($('#panel-day'), message, { onChange: () => reloadList() });
+  reloadList = await bookingList($('#booking-list'), message, {
+    isAdmin: true,
+    onChange: () => reloadDay(),
+  });
+}
 
 // Services
 
@@ -66,12 +77,16 @@ async function loadServices() {
         }
       });
       return el(
-        'article',
-        { className: 'card' },
-        el('h3', {}, service.name),
-        el('p', { className: 'muted' }, service.description),
-        el('p', { className: 'price' }, `${formatPrice(service.price)}, ${service.durationMin} min`),
-        service.isActive ? null : el('p', { className: 'muted' }, 'Hidden from clients'),
+        'li',
+        {},
+        el(
+          'div',
+          { className: service.isActive ? '' : 'off' },
+          el('h3', {}, service.name),
+          el('p', {}, `${service.description ? `${service.description}, ` : ''}${service.durationMin} min`),
+          service.isActive ? null : el('p', {}, 'Hidden from clients'),
+        ),
+        el('span', { className: 'price' }, formatPrice(service.price)),
         el('div', { className: 'actions' }, edit, toggle),
       );
     }),
@@ -110,7 +125,8 @@ async function loadPromoCodes() {
     ...promoCodes.map((promo) => {
       const disable = el('button', { className: 'danger' }, 'Disable');
       disable.addEventListener('click', async () => {
-        if (!confirm(`Disable ${promo.code}? It cannot be enabled again.`)) return;
+        const question = `Disable ${promo.code}? It cannot be enabled again.`;
+        if (!(await confirmAction(question, 'Disable the code'))) return;
         try {
           await api('DELETE', `/promo-codes/${promo.id}`);
           await loadPromoCodes();
@@ -118,15 +134,21 @@ async function loadPromoCodes() {
           showMessage(message, error.message);
         }
       });
+      const used = el('i');
+      used.style.width = `${(promo.used / promo.maxUses) * 100}%`;
+      const state = promoState(promo);
       return el(
-        'article',
-        { className: 'card' },
-        el('h3', {}, promo.code),
-        el('p', { className: 'price' }, `-${promo.discountPercent}%`),
-        el('p', { className: 'muted' }, `Until ${formatDate(promo.expiresOn)}`),
-        el('p', { className: 'muted' }, `Used ${promo.used} of ${promo.maxUses}`),
-        el('p', {}, promoState(promo)),
-        promo.isActive ? disable : null,
+        'li',
+        {},
+        el(
+          'div',
+          { className: state === 'Active' ? '' : 'off' },
+          el('h3', {}, promo.code),
+          el('p', {}, `${state}. Last day ${formatDate(promo.expiresOn)}. Used ${promo.used} of ${promo.maxUses}`),
+          el('div', { className: 'usage' }, used),
+        ),
+        el('span', { className: 'price' }, `-${promo.discountPercent}%`),
+        promo.isActive ? el('div', { className: 'actions' }, disable) : null,
       );
     }),
   );

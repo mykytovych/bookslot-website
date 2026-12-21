@@ -89,12 +89,71 @@ export const formatDate = (date) =>
     year: 'numeric',
   });
 
+export const weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+/** 1 = Monday ... 7 = Sunday, the same as in the API */
+export const weekdayOf = (date) => new Date(`${date}T00:00:00Z`).getUTCDay() || 7;
+
+export function addDays(date, days) {
+  const result = new Date(`${date}T00:00:00Z`);
+  result.setUTCDate(result.getUTCDate() + days);
+  return result.toISOString().slice(0, 10);
+}
+
+export function relativeDay(date) {
+  if (date === shopToday()) return 'Today';
+  return date === addDays(shopToday(), 1) ? 'Tomorrow' : formatDate(date);
+}
+
 export const formatPrice = (price) => `${price} UAH`;
+
+export function masterPhoto({ id, name }) {
+  const photo = el('img', { src: `/img/master-${id}.svg`, alt: name, width: 240, height: 280 });
+  photo.addEventListener('error', () => (photo.src = '/avatar.svg'), { once: true });
+  return photo;
+}
+
+/** Asks in a dialog and resolves to true or false. */
+export function confirmAction(question, yes) {
+  const accept = el('button', {}, yes);
+  const dialog = el(
+    'dialog',
+    { 'aria-label': question },
+    el('h2', {}, question),
+    el('div', { className: 'actions' }, accept, el('button', { className: 'secondary' }, 'Go back')),
+  );
+  document.body.append(dialog);
+  dialog.showModal();
+  return new Promise((resolve) => {
+    dialog.addEventListener('click', ({ target }) => {
+      if (target.tagName === 'BUTTON') dialog.close(target === accept ? 'yes' : '');
+    });
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'yes');
+    });
+  });
+}
 
 export const homeOf = (user) => (user.role === 'admin' ? '/admin' : '/bookings');
 
-/** Draws the header and returns the current user, or null for a guest. */
-export async function initPage({ role, needsUser = Boolean(role) } = {}) {
+export const loginUrl = (returnTo) => `/login?next=${encodeURIComponent(returnTo)}`;
+
+/** The page to open after login: the one the user came from, if it belongs to this site. */
+export function pageAfterLogin(user) {
+  const next = new URLSearchParams(location.search).get('next');
+  if (next && URL.canParse(next, location.origin)) {
+    const url = new URL(next, location.origin);
+    if (url.origin === location.origin) return url.href;
+  }
+  return homeOf(user);
+}
+
+/**
+ * Draws the header and returns the current user, or null for a guest.
+ * `role` closes the page for the other role, `guests` lets people in without login.
+ */
+export async function initPage({ role, guests = false, needsUser = Boolean(role) && !guests } = {}) {
   const user = await api('GET', '/auth/me').catch((error) => {
     if (error.status === 401) return null;
     throw error;
@@ -124,8 +183,8 @@ export async function initPage({ role, needsUser = Boolean(role) } = {}) {
     el('div', { className: 'bar' }, el('a', { className: 'brand', href: '/' }, 'BookSlot'), nav),
   );
 
-  if ((needsUser && !user) || (role && user.role !== role)) {
-    location.replace(user ? homeOf(user) : '/login');
+  if ((needsUser && !user) || (role && user && user.role !== role)) {
+    location.replace(user ? homeOf(user) : loginUrl(location.pathname + location.search));
     await new Promise(() => {}); // Stop the page script while the browser leaves
   }
   return user;

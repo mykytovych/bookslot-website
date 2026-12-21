@@ -1,9 +1,9 @@
-import { $, api, homeOf, initPage, onSubmit } from './common.js';
+import { $, api, initPage, onSubmit, pageAfterLogin } from './common.js';
 
 const user = await initPage();
-if (user) location.replace(homeOf(user));
+if (user) location.replace(pageAfterLogin(user));
 
+$('#other-form').search = location.search;
 onSubmit($('#register-form'), $('#message'), async (data) => {
-  await api('POST', '/auth/register', Object.fromEntries(data));
-  location.href = '/book';
+  location.href = pageAfterLogin(await api('POST', '/auth/register', Object.fromEntries(data)));
 });
