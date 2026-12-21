@@ -1,7 +1,9 @@
 import path from 'node:path';
 import express from 'express';
+import { loadUser } from './auth.js';
 import { config } from './config.js';
 import { errorHandler, notFound } from './errors.js';
+import { authRouter } from './routes/auth.js';
 
 export const app = express();
 
@@ -21,6 +23,9 @@ app.use(express.json({ limit: '100kb' }));
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok' });
 });
+
+app.use('/api', loadUser);
+app.use('/api/auth', authRouter);
 
 app.use('/api', () => {
   throw notFound('API endpoint');

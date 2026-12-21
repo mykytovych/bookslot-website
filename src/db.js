@@ -10,17 +10,17 @@ db.exec('PRAGMA busy_timeout = 3000');
 
 const schema = fs.readFileSync(path.join(import.meta.dirname, 'schema.sql'), 'utf8');
 
-export function createSchema() {
-  db.exec(schema);
-}
+// Route modules prepare statements while loading, so the tables must already exist
+db.exec(schema);
 
-export function dropSchema() {
+export function resetSchema() {
   const tables = db
     .prepare("SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")
     .all();
   db.exec('PRAGMA foreign_keys = OFF');
   for (const { name } of tables) db.exec(`DROP TABLE "${name}"`);
   db.exec('PRAGMA foreign_keys = ON');
+  db.exec(schema);
 }
 
 // Takes the write lock first, so a check followed by a write cannot be interleaved

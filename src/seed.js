@@ -1,5 +1,5 @@
 import { config } from './config.js';
-import { createSchema, db, dropSchema, transaction } from './db.js';
+import { db, resetSchema, transaction } from './db.js';
 import { hashPassword } from './password.js';
 import { addDays, localNow, toMinutes, toTime, weekdayOf } from './time.js';
 
@@ -78,9 +78,7 @@ export async function seed() {
   });
 }
 
-/** Creates the tables on every start and fills them only when the database is new. */
-export async function prepareDatabase() {
-  createSchema();
+export async function seedIfEmpty() {
   if (db.prepare('SELECT COUNT(*) AS n FROM users').get().n === 0) {
     await seed();
     console.log('Demo data added');
@@ -88,8 +86,7 @@ export async function prepareDatabase() {
 }
 
 if (import.meta.main) {
-  dropSchema();
-  createSchema();
+  resetSchema();
   await seed();
   console.log(`Database in ${config.dataDir} was reset to demo data`);
 }
