@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { db } from '../db.js';
 import { notFound } from '../errors.js';
 import { freeSlots } from '../schedule.js';
-import { date, idParam, idText, optional, validate } from '../validate.js';
+import { date, idParam, idText, validate } from '../validate.js';
 
 export const mastersRouter = Router();
 
@@ -26,12 +26,7 @@ mastersRouter.get('/', (req, res) => {
 
 mastersRouter.get('/:id/slots', (req, res) => {
   const masterId = idParam(req);
-  const query = validate(req.query, {
-    date,
-    serviceId: idText,
-    // Set while rescheduling, so the booking does not block its own time
-    exceptBookingId: optional(idText),
-  });
+  const query = validate(req.query, { date, serviceId: idText });
   if (!db.prepare('SELECT 1 FROM masters WHERE id = ?').get(masterId)) throw notFound('Master');
   const service = db
     .prepare('SELECT duration_min AS duration FROM services WHERE id = ?')
@@ -40,11 +35,6 @@ mastersRouter.get('/:id/slots', (req, res) => {
 
   res.json({
     date: query.date,
-    slots: freeSlots({
-      masterId,
-      date: query.date,
-      duration: service.duration,
-      exceptBookingId: query.exceptBookingId,
-    }),
+    slots: freeSlots({ masterId, date: query.date, duration: service.duration }),
   });
 });

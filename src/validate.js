@@ -1,5 +1,6 @@
+import { config } from './config.js';
 import { ApiError } from './errors.js';
-import { isValidDate, isValidTime } from './time.js';
+import { isValidDate, isValidTime, toMinutes } from './time.js';
 
 /**
  * Checks every field in `rules` and reports all problems at once.
@@ -88,9 +89,13 @@ export const date = (value) => {
   return value;
 };
 
-export const time = (value) => {
+/** Visit start time: only the steps of the booking grid are allowed. */
+export const slotTime = (value) => {
   if (value === undefined) throw 'is required';
   if (typeof value !== 'string' || !isValidTime(value)) throw 'must be a time, HH:MM';
+  if (toMinutes(value) % config.slotStepMinutes !== 0) {
+    throw `must be a multiple of ${config.slotStepMinutes} minutes`;
+  }
   return value;
 };
 

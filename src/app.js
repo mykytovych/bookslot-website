@@ -4,6 +4,7 @@ import { loadUser } from './auth.js';
 import { config } from './config.js';
 import { errorHandler, notFound } from './errors.js';
 import { authRouter } from './routes/auth.js';
+import { bookingsRouter } from './routes/bookings.js';
 import { mastersRouter } from './routes/masters.js';
 import { servicesRouter } from './routes/services.js';
 
@@ -30,6 +31,7 @@ app.use('/api', loadUser);
 app.use('/api/auth', authRouter);
 app.use('/api/services', servicesRouter);
 app.use('/api/masters', mastersRouter);
+app.use('/api/bookings', bookingsRouter);
 
 app.use('/api', () => {
   throw notFound('API endpoint');

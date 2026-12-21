@@ -1,0 +1,159 @@
+import { Router } from 'express';
+import { requireRole, requireUser } from '../auth.js';
+import { config } from '../config.js';
+import { db, transaction } from '../db.js';
+import { conflict, forbidden, notFound } from '../errors.js';
+import { checkSlot, freeSlots } from '../schedule.js';
+import { localToEpoch, toMinutes } from '../time.js';
+import { date, id, idParam, slotTime, validate } from '../validate.js';
+
+export const bookingsRouter = Router();
+bookingsRouter.use(requireUser);
+
+const selectBookings = `
+  SELECT b.id, b.status, b.date, b.start_time, b.end_time, b.price, b.created_at,
+         c.id AS client_id, c.name AS client_name, c.email AS client_email, c.phone AS client_phone,
+         m.id AS master_id, m.name AS master_name,
+         s.id AS service_id, s.name AS service_name
+  FROM bookings b
+  JOIN users c ON c.id = b.client_id
+  JOIN masters m ON m.id = b.master_id
+  JOIN services s ON s.id = b.service_id`;
+
+const toBooking = (row) => ({
+  id: row.id,
+  status: row.status,
+  date: row.date,
+  startTime: row.start_time,
+  endTime: row.end_time,
+  price: row.price,
+  createdAt: row.created_at,
+  client: {
+    id: row.client_id,
+    name: row.client_name,
+    email: row.client_email,
+    phone: row.client_phone,
+  },
+  master: { id: row.master_id, name: row.master_name },
+  service: { id: row.service_id, name: row.service_name },
+});
+
+const durationOf = (booking) => toMinutes(booking.endTime) - toMinutes(booking.startTime);
+
+/** Clients can open only their own bookings, the admin can open any. */
+function getBooking(user, bookingId) {
+  const row = db.prepare(`${selectBookings} WHERE b.id = ?`).get(bookingId);
+  if (!row) throw notFound('Booking');
+  if (user.role !== 'admin' && row.client_id !== user.id) throw forbidden();
+  return toBooking(row);
+}
+
+function checkCanChange(user, booking) {
+  if (booking.status === 'cancelled') {
+    throw conflict('BOOKING_CLOSED', 'This booking is already cancelled');
+  }
+  const msLeft = localToEpoch(booking.date, booking.startTime) - Date.now();
+  if (msLeft <= 0) {
+    throw conflict('BOOKING_STARTED', 'This visit has already started');
+  }
+  if (user.role !== 'admin' && msLeft < config.changeDeadlineHours * 60 * 60 * 1000) {
+    throw conflict(
+      'TOO_LATE_TO_CHANGE',
+      `A booking can be changed no later than ${config.changeDeadlineHours} hours before the visit`,
+    );
+  }
+}
+
+bookingsRouter.get('/', (req, res) => {
+  const isAdmin = req.user.role === 'admin';
+  const rows = db
+    .prepare(
+      `${selectBookings} ${isAdmin ? '' : 'WHERE b.client_id = ?'}
+       ORDER BY b.date DESC, b.start_time DESC, b.id DESC`,
+    )
+    .all(...(isAdmin ? [] : [req.user.id]));
+  res.json({ items: rows.map(toBooking) });
+});
+
+bookingsRouter.post('/', requireRole('client'), (req, res) => {
+  const input = validate(req.body, { serviceId: id, masterId: id, date, time: slotTime });
+
+  const bookingId = transaction(() => {
+    const service = db
+      .prepare('SELECT duration_min AS duration, price FROM services WHERE id = ? AND is_active = 1')
+      .get(input.serviceId);
+    if (!service) throw notFound('Service');
+    if (!db.prepare('SELECT 1 FROM masters WHERE id = ?').get(input.masterId)) {
+      throw notFound('Master');
+    }
+    const endTime = checkSlot({ ...input, duration: service.duration });
+    return db
+      .prepare(
+        `INSERT INTO bookings
+           (client_id, master_id, service_id, date, start_time, end_time, price, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        req.user.id,
+        input.masterId,
+        input.serviceId,
+        input.date,
+        input.time,
+        endTime,
+        service.price,
+        new Date().toISOString(),
+      ).lastInsertRowid;
+  });
+  res.status(201).json(getBooking(req.user, bookingId));
+});
+
+bookingsRouter.get('/:id', (req, res) => {
+  res.json(getBooking(req.user, idParam(req)));
+});
+
+// Free time for moving this booking: it does not block its own slot
+bookingsRouter.get('/:id/slots', (req, res) => {
+  const booking = getBooking(req.user, idParam(req));
+  const query = validate(req.query, { date });
+  res.json({
+    date: query.date,
+    slots: freeSlots({
+      masterId: booking.master.id,
+      date: query.date,
+      duration: durationOf(booking),
+      exceptBookingId: booking.id,
+    }),
+  });
+});
+
+bookingsRouter.post('/:id/reschedule', (req, res) => {
+  const bookingId = idParam(req);
+  const input = validate(req.body, { date, time: slotTime });
+
+  transaction(() => {
+    const booking = getBooking(req.user, bookingId);
+    checkCanChange(req.user, booking);
+    const endTime = checkSlot({
+      ...input,
+      masterId: booking.master.id,
+      duration: durationOf(booking),
+      exceptBookingId: bookingId,
+    });
+    db.prepare('UPDATE bookings SET date = ?, start_time = ?, end_time = ? WHERE id = ?').run(
+      input.date,
+      input.time,
+      endTime,
+      bookingId,
+    );
+  });
+  res.json(getBooking(req.user, bookingId));
+});
+
+bookingsRouter.post('/:id/cancel', (req, res) => {
+  const bookingId = idParam(req);
+  transaction(() => {
+    checkCanChange(req.user, getBooking(req.user, bookingId));
+    db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(bookingId);
+  });
+  res.json(getBooking(req.user, bookingId));
+});
