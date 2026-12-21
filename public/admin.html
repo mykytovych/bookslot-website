@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin | BookSlot</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/style.css">
+    <script type="module" src="/js/admin.js"></script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header"></header>
+    <main>
+      <h1>Admin</h1>
+      <div class="message" id="message" role="status"></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="true">Bookings</button>
+        <button role="tab" id="tab-services" aria-controls="panel-services" aria-selected="false">Services</button>
+      </div>
+      <div role="tabpanel" id="panel-bookings" aria-labelledby="tab-bookings">
+        <div class="booking-list" id="bookings"></div>
+      </div>
+      <div role="tabpanel" id="panel-services" aria-labelledby="tab-services" hidden>
+        <p><button id="add-service">Add service</button></p>
+        <div class="grid" id="services"></div>
+      </div>
+      <dialog id="service-dialog" aria-labelledby="service-dialog-title">
+        <h2 id="service-dialog-title">Service</h2>
+        <div class="message error" id="service-message" role="alert"></div>
+        <form id="service-form" novalidate>
+          <label>Name <input name="name"></label>
+          <label>Description <textarea name="description" rows="2"></textarea></label>
+          <div class="row">
+            <label>Duration, min <input name="durationMin" type="number"></label>
+            <label>Price, UAH <input name="price" type="number"></label>
+          </div>
+          <div class="actions">
+            <button>Save</button>
+            <button type="button" class="secondary" data-close>Close</button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+  </body>
+</html>

@@ -3,9 +3,29 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>BookSlot</title>
+    <title>Barbershop booking | BookSlot</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/style.css">
+    <script type="module" src="/js/home.js"></script>
   </head>
   <body>
-    <h1>BookSlot</h1>
+    <header class="site-header" id="site-header"></header>
+    <main>
+      <section class="hero">
+        <h1>Book your barber in a minute</h1>
+        <p>Pick a service, a master and a free time. You can move or cancel a visit up to 2 hours before it starts.</p>
+        <a class="button" href="/book">Book a visit</a>
+      </section>
+      <div class="message error" id="message" role="alert"></div>
+      <section>
+        <h2>Services</h2>
+        <div class="grid" id="services"></div>
+      </section>
+      <section>
+        <h2>Masters</h2>
+        <div class="grid" id="masters"></div>
+      </section>
+    </main>
+    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
   </body>
 </html>

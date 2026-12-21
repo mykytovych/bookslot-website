@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Book a visit | BookSlot</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/style.css">
+    <script type="module" src="/js/book.js"></script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header"></header>
+    <main>
+      <h1>Book a visit</h1>
+      <div class="message error" id="message" role="alert"></div>
+      <form class="card" id="booking-form" novalidate>
+        <div class="row">
+          <label>Service <select name="serviceId"></select></label>
+          <label>Master <select name="masterId"></select></label>
+          <label>Date <input name="date" type="date"></label>
+        </div>
+        <div class="field" id="slots-field">
+          <span id="slots-label">Free time</span>
+          <div class="slots" id="slots" role="group" aria-labelledby="slots-label"></div>
+          <span class="hint" id="slots-hint"></span>
+        </div>
+        <p id="summary" aria-live="polite"></p>
+        <div><button id="submit" disabled>Book</button></div>
+      </form>
+    </main>
+    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+  </body>
+</html>

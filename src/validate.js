@@ -31,6 +31,7 @@ export const text = ({ min = 0, max }) => (value) => {
   if (value === undefined) throw 'is required';
   if (typeof value !== 'string') throw 'must be a string';
   const trimmed = value.trim();
+  if (min > 0 && trimmed === '') throw 'is required';
   if (trimmed.length < min || trimmed.length > max) {
     throw `must be ${min}-${max} characters long`;
   }
@@ -74,7 +75,7 @@ export const phone = (value) => {
 };
 
 export const newPassword = (value) => {
-  if (value === undefined) throw 'is required';
+  if (value === undefined || value === '') throw 'is required';
   if (typeof value !== 'string') throw 'must be a string';
   if (value.length < 8 || value.length > 72) throw 'must be 8-72 characters long';
   if (!/\p{L}/u.test(value) || !/\d/.test(value)) {

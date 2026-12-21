@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign up | BookSlot</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/style.css">
+    <script type="module" src="/js/register.js"></script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header"></header>
+    <main class="narrow">
+      <h1>Sign up</h1>
+      <div class="message error" id="message" role="alert"></div>
+      <form class="card" id="register-form" novalidate>
+        <label>Name <input name="name" autocomplete="name"></label>
+        <label>Email <input name="email" type="email" autocomplete="email"></label>
+        <label>Phone <input name="phone" type="tel" autocomplete="tel" placeholder="+380XXXXXXXXX"></label>
+        <label>Password
+          <input name="password" type="password" autocomplete="new-password">
+          <span class="hint">8-72 characters, at least one letter and one digit</span>
+        </label>
+        <button>Create account</button>
+      </form>
+      <p style="margin-top: 16px">Already have an account? <a href="/login">Log in</a></p>
+    </main>
+    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+  </body>
+</html>
