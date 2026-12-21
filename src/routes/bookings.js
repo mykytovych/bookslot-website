@@ -2,10 +2,12 @@ import { Router } from 'express';
 import { requireRole, requireUser } from '../auth.js';
 import { config } from '../config.js';
 import { db, transaction } from '../db.js';
-import { conflict, forbidden, notFound } from '../errors.js';
+import { ApiError, conflict, forbidden, notFound } from '../errors.js';
 import { checkSlot, freeSlots } from '../schedule.js';
 import { localToEpoch, toMinutes } from '../time.js';
-import { date, id, idParam, oneOf, slotTime, validate } from '../validate.js';
+import {
+  date, id, idParam, idText, integerText, oneOf, optional, slotTime, text, validate,
+} from '../validate.js';
 
 export const bookingsRouter = Router();
 bookingsRouter.use(requireUser);
@@ -18,15 +20,18 @@ const allowedStatusChanges = {
 };
 const statuses = Object.keys(allowedStatusChanges);
 
+const fromBookings = `
+  FROM bookings b
+  JOIN users c ON c.id = b.client_id
+  JOIN masters m ON m.id = b.master_id
+  JOIN services s ON s.id = b.service_id`;
+
 const selectBookings = `
   SELECT b.id, b.status, b.date, b.start_time, b.end_time, b.price, b.created_at,
          c.id AS client_id, c.name AS client_name, c.email AS client_email, c.phone AS client_phone,
          m.id AS master_id, m.name AS master_name,
          s.id AS service_id, s.name AS service_name
-  FROM bookings b
-  JOIN users c ON c.id = b.client_id
-  JOIN masters m ON m.id = b.master_id
-  JOIN services s ON s.id = b.service_id`;
+  ${fromBookings}`;
 
 const toBooking = (row) => ({
   id: row.id,
@@ -90,15 +95,64 @@ function changeStatus(user, bookingId, status) {
   return getBooking(user, bookingId);
 }
 
+/** Turns the list query into SQL conditions with their values. */
+function buildFilter(user, query) {
+  const conditions = [];
+  const values = [];
+  const add = (condition, ...params) => {
+    conditions.push(condition);
+    values.push(...params);
+  };
+
+  if (user.role !== 'admin') add('b.client_id = ?', user.id);
+  if (query.status) add('b.status = ?', query.status);
+  if (query.masterId) add('b.master_id = ?', query.masterId);
+  if (query.serviceId) add('b.service_id = ?', query.serviceId);
+  if (query.dateFrom) add('b.date >= ?', query.dateFrom);
+  if (query.dateTo) add('b.date <= ?', query.dateTo);
+  if (query.search) {
+    const columns = ['c.name', 'c.email', 'c.phone', 'm.name', 's.name'];
+    add(
+      `(${columns.map((column) => `contains_text(${column}, ?)`).join(' OR ')})`,
+      ...columns.map(() => query.search),
+    );
+  }
+  return { where: conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '', values };
+}
+
 bookingsRouter.get('/', (req, res) => {
-  const isAdmin = req.user.role === 'admin';
+  const query = validate(req.query, {
+    search: optional(text({ max: 100 })),
+    status: optional(oneOf(statuses)),
+    masterId: optional(idText),
+    serviceId: optional(idText),
+    dateFrom: optional(date),
+    dateTo: optional(date),
+    page: optional(integerText({ min: 1, max: 1000000 })),
+    limit: optional(integerText({ min: 1, max: 50 })),
+  });
+  if (query.dateFrom && query.dateTo && query.dateFrom > query.dateTo) {
+    throw new ApiError(400, 'VALIDATION_ERROR', 'Some fields are not valid', [
+      { field: 'dateTo', message: 'must not be earlier than dateFrom' },
+    ]);
+  }
+  const { page = 1, limit = 10 } = query;
+  const { where, values } = buildFilter(req.user, query);
+
+  const { total } = db.prepare(`SELECT COUNT(*) AS total ${fromBookings} ${where}`).get(...values);
   const rows = db
     .prepare(
-      `${selectBookings} ${isAdmin ? '' : 'WHERE b.client_id = ?'}
-       ORDER BY b.date DESC, b.start_time DESC, b.id DESC`,
+      `${selectBookings} ${where}
+       ORDER BY b.date DESC, b.start_time DESC, b.id DESC LIMIT ? OFFSET ?`,
     )
-    .all(...(isAdmin ? [] : [req.user.id]));
-  res.json({ items: rows.map(toBooking) });
+    .all(...values, limit, (page - 1) * limit);
+  res.json({
+    items: rows.map(toBooking),
+    page,
+    limit,
+    total,
+    totalPages: Math.ceil(total / limit),
+  });
 });
 
 bookingsRouter.post('/', requireRole('client'), (req, res) => {

@@ -10,6 +10,11 @@ db.exec('PRAGMA busy_timeout = 3000');
 
 const schema = fs.readFileSync(path.join(import.meta.dirname, 'schema.sql'), 'utf8');
 
+// SQLite ignores letter case only for Latin letters, so Cyrillic search needs its own function
+db.function('contains_text', { deterministic: true }, (text, part) =>
+  Number(text.toLowerCase().includes(part.toLowerCase())),
+);
+
 // Route modules prepare statements while loading, so the tables must already exist
 db.exec(schema);
 

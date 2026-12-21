@@ -1,7 +1,7 @@
 import {
   $, api, clearErrors, el, formatPrice, initPage, onSubmit, showMessage,
 } from './common.js';
-import { bookingCard } from './booking-card.js';
+import { bookingList } from './booking-list.js';
 
 await initPage({ role: 'admin' });
 
@@ -24,18 +24,7 @@ for (const button of document.querySelectorAll('[data-close]')) {
 
 // Bookings
 
-async function loadBookings() {
-  const { items } = await api('GET', '/bookings');
-  $('#bookings').replaceChildren(
-    ...items.map((booking) => bookingCard(booking, { isAdmin: true, onDone: onBookingDone })),
-  );
-  if (items.length === 0) $('#bookings').append(el('p', {}, 'No bookings found'));
-}
-
-async function onBookingDone(text) {
-  await loadBookings();
-  showMessage(message, text, 'success');
-}
+const loadBookings = () => bookingList($('#booking-list'), message, { isAdmin: true });
 
 // Services
 
