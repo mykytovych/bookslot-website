@@ -40,6 +40,10 @@
     {
       "key": "serviceId",
       "value": ""
+    },
+    {
+      "key": "promoId",
+      "value": ""
     }
   ],
   "item": [
@@ -187,6 +191,28 @@
           }
         },
         {
+          "name": "Check promo code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/promo-codes/check",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"WELCOME10\",\n  \"serviceId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "Create booking",
           "request": {
             "method": "POST",
@@ -199,7 +225,7 @@
             "url": "{{baseUrl}}/api/bookings",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"serviceId\": 1,\n  \"masterId\": 1,\n  \"date\": \"{{bookingDate}}\",\n  \"time\": \"{{bookingTime}}\"\n}",
+              "raw": "{\n  \"serviceId\": 1,\n  \"masterId\": 1,\n  \"date\": \"{{bookingDate}}\",\n  \"time\": \"{{bookingTime}}\",\n  \"promoCode\": \"WELCOME10\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -225,6 +251,14 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/bookings"
+          }
+        },
+        {
+          "name": "Search and filter my bookings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/bookings?search=haircut&status=created&page=1&limit=5"
           }
         },
         {
@@ -256,13 +290,66 @@
               }
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "Profile",
+      "item": [
+        {
+          "name": "Update profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/profile",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ivan Petrenko\",\n  \"phone\": \"+380500000002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
         },
         {
-          "name": "Cancel booking",
+          "name": "Upload photo (choose a file first)",
           "request": {
-            "method": "POST",
+            "method": "PUT",
             "header": [],
-            "url": "{{baseUrl}}/api/bookings/{{bookingId}}/cancel"
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/profile/photo"
+          }
+        },
+        {
+          "name": "Get photo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/profile/photo"
+          }
+        },
+        {
+          "name": "Delete photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/profile/photo"
           }
         }
       ]
@@ -298,6 +385,36 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/api/bookings"
+          }
+        },
+        {
+          "name": "Confirm booking",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/bookings/{{bookingId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"confirmed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancel booking",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{baseUrl}}/api/bookings/{{bookingId}}/cancel"
           }
         },
         {
@@ -361,6 +478,55 @@
             "method": "DELETE",
             "header": [],
             "url": "{{baseUrl}}/api/services/{{serviceId}}"
+          }
+        },
+        {
+          "name": "List promo codes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/api/promo-codes"
+          }
+        },
+        {
+          "name": "Create promo code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/promo-codes",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"TEST{{$timestamp}}\",\n  \"discountPercent\": 25,\n  \"expiresOn\": \"{{bookingDate}}\",\n  \"maxUses\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('promoId', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disable promo code",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{baseUrl}}/api/promo-codes/{{promoId}}"
           }
         }
       ]
