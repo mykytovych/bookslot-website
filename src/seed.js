@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { config } from './config.js';
 import { db, resetSchema, transaction } from './db.js';
 import { hashPassword } from './password.js';
@@ -118,6 +119,7 @@ export async function seedIfEmpty() {
 
 if (import.meta.main) {
   resetSchema();
+  fs.rmSync(config.uploadsDir, { recursive: true, force: true });
   await seed();
   console.log(`Database in ${config.dataDir} was reset to demo data`);
 }

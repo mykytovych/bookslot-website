@@ -107,6 +107,10 @@ button.danger { background: transparent; border-color: var(--red); color: var(--
 button.link { min-height: 0; padding: 6px 0; border: 0; background: none; color: var(--blue); font-weight: 400; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
+.photo { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-bottom: 20px; }
+.photo img { width: 112px; height: 112px; object-fit: cover; border-radius: 50%; border: 1px solid var(--line); }
+.photo form { flex: 1; min-width: 200px; }
+
 .slots { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 .slots button { padding: 9px 0; background: #fff; color: var(--blue); }
 .slots button[aria-pressed='true'] { background: var(--blue); color: #fff; }

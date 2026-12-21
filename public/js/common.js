@@ -94,7 +94,7 @@ export const formatPrice = (price) => `${price} UAH`;
 export const homeOf = (user) => (user.role === 'admin' ? '/admin' : '/bookings');
 
 /** Draws the header and returns the current user, or null for a guest. */
-export async function initPage({ role } = {}) {
+export async function initPage({ role, needsUser = Boolean(role) } = {}) {
   const user = await api('GET', '/auth/me').catch((error) => {
     if (error.status === 401) return null;
     throw error;
@@ -103,6 +103,7 @@ export async function initPage({ role } = {}) {
   const links = { '/': 'Home' };
   if (user?.role !== 'admin') links['/book'] = 'Book';
   if (user) links[homeOf(user)] = user.role === 'admin' ? 'Admin' : 'My bookings';
+  if (user) links['/profile'] = 'Profile';
   else Object.assign(links, { '/login': 'Log in', '/register': 'Sign up' });
 
   const nav = el('nav', { 'aria-label': 'Main' });
@@ -123,7 +124,7 @@ export async function initPage({ role } = {}) {
     el('div', { className: 'bar' }, el('a', { className: 'brand', href: '/' }, 'BookSlot'), nav),
   );
 
-  if (role && user?.role !== role) {
+  if ((needsUser && !user) || (role && user.role !== role)) {
     location.replace(user ? homeOf(user) : '/login');
     await new Promise(() => {}); // Stop the page script while the browser leaves
   }

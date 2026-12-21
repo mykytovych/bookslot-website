@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Profile | BookSlot</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/css/style.css">
+    <script type="module" src="/js/profile.js"></script>
+  </head>
+  <body>
+    <header class="site-header" id="site-header"></header>
+    <main class="narrow">
+      <h1>Profile</h1>
+      <div class="message" id="message" role="status"></div>
+      <div class="card photo">
+        <img id="photo" src="/avatar.svg" alt="Your photo">
+        <form id="photo-form" novalidate>
+          <label>Photo
+            <input name="photo" type="file" accept="image/jpeg,image/png">
+            <span class="hint">JPG or PNG, up to 2 MB</span>
+          </label>
+          <div class="actions">
+            <button>Upload</button>
+            <button type="button" class="danger" id="delete-photo" hidden>Delete</button>
+          </div>
+        </form>
+      </div>
+      <form class="card" id="profile-form" novalidate>
+        <label>Name <input name="name" autocomplete="name"></label>
+        <label>Phone <input name="phone" type="tel" autocomplete="tel"></label>
+        <label>Email <input name="email" disabled></label>
+        <button>Save</button>
+      </form>
+    </main>
+    <footer>BookSlot barbershop, Kyiv. All times are local to the shop.</footer>
+  </body>
+</html>

@@ -14,6 +14,17 @@ function readToken(req) {
   return cookies.find((c) => c.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1);
 }
 
+/** The user as the API shows it: the stored file name stays on the server. */
+export const toPublicUser = ({ id, name, email, phone, role, photo }) => ({
+  id,
+  name,
+  email,
+  phone,
+  role,
+  // The version changes with every upload, so the browser does not show an old photo
+  photoUrl: photo ? `/api/profile/photo?v=${photo.slice(0, 8)}` : null,
+});
+
 export function startSession(res, userId) {
   const token = randomBytes(32).toString('hex');
   const now = new Date();
@@ -37,7 +48,7 @@ export function loadUser(req, res, next) {
   if (token) {
     req.user = db
       .prepare(
-        `SELECT u.id, u.name, u.email, u.phone, u.role
+        `SELECT u.id, u.name, u.email, u.phone, u.role, u.photo
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = ? AND s.expires_at > ?`,
       )

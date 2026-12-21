@@ -5,6 +5,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone         TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   role          TEXT NOT NULL DEFAULT 'client' CHECK (role IN ('client', 'admin')),
+  photo         TEXT,
   created_at    TEXT NOT NULL
 ) STRICT;
 

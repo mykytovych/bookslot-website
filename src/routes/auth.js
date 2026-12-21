@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { endSession, requireUser, startSession } from '../auth.js';
+import { endSession, requireUser, startSession, toPublicUser } from '../auth.js';
 import { db } from '../db.js';
 import { conflict, unauthorized } from '../errors.js';
 import { hashPassword, verifyPassword } from '../password.js';
@@ -7,7 +7,7 @@ import { email, newPassword, phone, text, validate } from '../validate.js';
 
 export const authRouter = Router();
 
-const selectUser = db.prepare('SELECT id, name, email, phone, role FROM users WHERE id = ?');
+const selectUser = db.prepare('SELECT id, name, email, phone, role, photo FROM users WHERE id = ?');
 
 // Compared when the email is unknown, so both failures take the same time
 const dummyHash = await hashPassword('no such user');
@@ -32,7 +32,7 @@ authRouter.post('/register', async (req, res) => {
     .run(input.name, input.email, input.phone, passwordHash, new Date().toISOString());
 
   startSession(res, lastInsertRowid);
-  res.status(201).json(selectUser.get(lastInsertRowid));
+  res.status(201).json(toPublicUser(selectUser.get(lastInsertRowid)));
 });
 
 authRouter.post('/login', async (req, res) => {
@@ -51,7 +51,7 @@ authRouter.post('/login', async (req, res) => {
   if (!user || !matches) throw unauthorized('Wrong email or password');
 
   startSession(res, user.id);
-  res.json(selectUser.get(user.id));
+  res.json(toPublicUser(selectUser.get(user.id)));
 });
 
 authRouter.post('/logout', (req, res) => {
@@ -60,5 +60,5 @@ authRouter.post('/logout', (req, res) => {
 });
 
 authRouter.get('/me', requireUser, (req, res) => {
-  res.json(req.user);
+  res.json(toPublicUser(req.user));
 });

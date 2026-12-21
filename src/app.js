@@ -6,6 +6,7 @@ import { errorHandler, notFound } from './errors.js';
 import { authRouter } from './routes/auth.js';
 import { bookingsRouter } from './routes/bookings.js';
 import { mastersRouter } from './routes/masters.js';
+import { profileRouter } from './routes/profile.js';
 import { promoCodesRouter } from './routes/promo-codes.js';
 import { servicesRouter } from './routes/services.js';
 
@@ -30,6 +31,7 @@ app.get('/api/health', (req, res) => {
 
 app.use('/api', loadUser);
 app.use('/api/auth', authRouter);
+app.use('/api/profile', profileRouter);
 app.use('/api/services', servicesRouter);
 app.use('/api/masters', mastersRouter);
 app.use('/api/bookings', bookingsRouter);
