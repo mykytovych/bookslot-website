@@ -14,10 +14,18 @@
 
 ## 7. Rescheduling and cancelling
 
-## 8. Admin panel
+## 8. Booking statuses
 
-## 9. API
+## 9. Search, filters and pages
 
-## 10. Database
+## 10. Promo codes
 
-## 11. Responsive layout and browsers
+## 11. Profile and photo
+
+## 12. Admin panel
+
+## 13. API
+
+## 14. Database
+
+## 15. Responsive layout and browsers
