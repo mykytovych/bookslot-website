@@ -1,0 +1,30 @@
+import path from 'node:path';
+import express from 'express';
+import { config } from './config.js';
+import { errorHandler, notFound } from './errors.js';
+
+export const app = express();
+
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.set({
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'same-origin',
+    'Content-Security-Policy':
+      "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:",
+  });
+  next();
+});
+app.use(express.json({ limit: '100kb' }));
+
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok' });
+});
+
+app.use('/api', () => {
+  throw notFound('API endpoint');
+});
+
+app.use(express.static(path.join(config.root, 'public'), { extensions: ['html'] }));
+app.use(errorHandler);
