@@ -1,8 +1,8 @@
 # BookSlot
 
 Barbershop appointment booking website. Clients choose a service, a master and a free
-time; the admin manages services, promo codes and every booking. The project also contains QA
-documentation: requirements, a test plan, templates, a Postman collection and SQL checks.
+time; the admin manages services, promo codes and every booking. The project also contains
+QA documentation: requirements, a test plan, templates, a Postman collection and SQL checks.
 
 **Stack:** Node.js, Express, SQLite, plain HTML, CSS and JavaScript.
 
@@ -10,7 +10,7 @@ documentation: requirements, a test plan, templates, a Postman collection and SQ
 
 - Registration and login, `client` and `admin` roles, hashed passwords
 - Services, masters and working hours
-- Booking, rescheduling and cancelling, no later than 2 hours before the visit
+- Booking visits; clients can move or cancel them up to 2 hours before the start
 - Protection from double booking and from booking in the past
 - Booking statuses: created, confirmed, completed, cancelled
 - Search, filters and pages in the booking list
@@ -24,6 +24,8 @@ documentation: requirements, a test plan, templates, a Postman collection and SQ
 You need [Node.js 26](https://nodejs.org/) or newer.
 
 ```
+git clone https://github.com/mykytovych/bookslot-website.git
+cd bookslot-website
 npm install
 npm start
 ```
@@ -35,13 +37,13 @@ The database with demo data is created on the first start.
 
 | Command | What it does |
 |---|---|
-| `npm start` | Starts the website |
-| `npm run seed` | Deletes all data and loads the demo data again |
+| `npm start` | Starts the website, `Ctrl+C` stops it |
+| `npm run seed` | Deletes all data and photos and loads the demo data again |
 
 If the website does not start after an update, the local database may have an old
 structure: run `npm run seed`.
 
-To change the port, copy `.env.example` to `.env` and edit it.
+To change the port, copy `.env.example` to `.env`, edit `PORT` and restart the website.
 
 ## Test accounts
 
@@ -70,9 +72,9 @@ data/           local database and photos, created on start, not in git
 
 - [Requirements](docs/requirements.md)
 - [Test plan](docs/test-plan.md)
-- [Test cases](docs/test-cases.md)
-- [Checklists](docs/checklists.md)
+- [Test cases](docs/test-cases.md): a template and three examples
+- [Checklists](docs/checklists.md): sections only, to be filled in
 - [Bug report template](docs/bug-report-template.md)
 - [OpenAPI description](docs/openapi.yaml)
-- [Postman collection](postman/bookslot.postman_collection.json)
-- [SQL checks](sql/data-checks.sql)
+- [Postman collection](postman/bookslot.postman_collection.json): import it and run a login request first
+- [SQL checks](sql/data-checks.sql): open `data/bookslot.db` in any SQLite client
