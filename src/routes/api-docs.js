@@ -1,6 +1,6 @@
 import path from 'node:path';
 import express, { Router } from 'express';
-import swaggerUi from 'swagger-ui-dist';
+import swaggerUiPath from 'swagger-ui-dist/absolute-path.js';
 import { config } from '../config.js';
 
 export const apiDocsRouter = Router();
@@ -19,4 +19,4 @@ apiDocsRouter.get('/swagger-initializer.js', (req, res) => {
 apiDocsRouter.get('/openapi.yaml', (req, res) => {
   res.sendFile(path.join(config.root, 'docs', 'openapi.yaml'));
 });
-apiDocsRouter.use(express.static(swaggerUi.getAbsoluteFSPath()));
+apiDocsRouter.use(express.static(swaggerUiPath()));
