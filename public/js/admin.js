@@ -1,5 +1,5 @@
 import {
-  $, api, clearErrors, el, formatPrice, initPage, onSubmit, showMessage,
+  $, api, clearErrors, el, formatDate, formatPrice, initPage, onSubmit, shopToday, showMessage,
 } from './common.js';
 import { bookingList } from './booking-list.js';
 
@@ -96,6 +96,59 @@ onSubmit(serviceForm, $('#service-message'), async (data) => {
   showMessage(message, 'The service was saved', 'success');
 });
 
-await Promise.all([loadBookings(), loadServices()]).catch((error) =>
+// Promo codes
+
+function promoState(promo) {
+  if (!promo.isActive) return 'Disabled';
+  if (promo.expiresOn < shopToday()) return 'Expired';
+  return promo.used >= promo.maxUses ? 'Used up' : 'Active';
+}
+
+async function loadPromoCodes() {
+  const promoCodes = await api('GET', '/promo-codes');
+  $('#promo-codes').replaceChildren(
+    ...promoCodes.map((promo) => {
+      const disable = el('button', { className: 'danger' }, 'Disable');
+      disable.addEventListener('click', async () => {
+        if (!confirm(`Disable ${promo.code}? It cannot be enabled again.`)) return;
+        try {
+          await api('DELETE', `/promo-codes/${promo.id}`);
+          await loadPromoCodes();
+        } catch (error) {
+          showMessage(message, error.message);
+        }
+      });
+      return el(
+        'article',
+        { className: 'card' },
+        el('h3', {}, promo.code),
+        el('p', { className: 'price' }, `-${promo.discountPercent}%`),
+        el('p', { className: 'muted' }, `Until ${formatDate(promo.expiresOn)}`),
+        el('p', { className: 'muted' }, `Used ${promo.used} of ${promo.maxUses}`),
+        el('p', {}, promoState(promo)),
+        promo.isActive ? disable : null,
+      );
+    }),
+  );
+}
+
+// The number of uses changes together with bookings
+$('#tab-promo').addEventListener('click', () =>
+  loadPromoCodes().catch((error) => showMessage(message, error.message)),
+);
+
+onSubmit($('#promo-form'), $('#promo-message'), async (data) => {
+  await api('POST', '/promo-codes', {
+    code: data.get('code'),
+    discountPercent: toNumber(data.get('discountPercent')),
+    expiresOn: data.get('expiresOn'),
+    maxUses: toNumber(data.get('maxUses')),
+  });
+  $('#promo-form').reset();
+  await loadPromoCodes();
+  showMessage(message, 'The promo code was added', 'success');
+});
+
+await Promise.all([loadBookings(), loadServices(), loadPromoCodes()]).catch((error) =>
   showMessage(message, error.message),
 );

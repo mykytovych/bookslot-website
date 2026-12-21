@@ -74,6 +74,12 @@ export const phone = (value) => {
   return clean;
 };
 
+export const promoCode = (value) => {
+  const clean = text({ min: 3, max: 20 })(value).toUpperCase();
+  if (!/^[A-Z0-9]+$/.test(clean)) throw 'must contain only Latin letters and digits';
+  return clean;
+};
+
 export const newPassword = (value) => {
   if (value === undefined || value === '') throw 'is required';
   if (typeof value !== 'string') throw 'must be a string';

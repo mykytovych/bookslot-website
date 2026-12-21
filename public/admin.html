@@ -16,6 +16,7 @@
       <div class="tabs" role="tablist">
         <button role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="true">Bookings</button>
         <button role="tab" id="tab-services" aria-controls="panel-services" aria-selected="false">Services</button>
+        <button role="tab" id="tab-promo" aria-controls="panel-promo" aria-selected="false">Promo codes</button>
       </div>
       <div role="tabpanel" id="panel-bookings" aria-labelledby="tab-bookings">
         <div id="booking-list"></div>
@@ -23,6 +24,19 @@
       <div role="tabpanel" id="panel-services" aria-labelledby="tab-services" hidden>
         <p><button id="add-service">Add service</button></p>
         <div class="grid" id="services"></div>
+      </div>
+      <div role="tabpanel" id="panel-promo" aria-labelledby="tab-promo" hidden>
+        <div class="message error" id="promo-message" role="alert"></div>
+        <form class="card filters" id="promo-form" novalidate>
+          <div class="row">
+            <label>Code <input name="code" maxlength="20" autocomplete="off"></label>
+            <label>Discount, % <input name="discountPercent" type="number"></label>
+            <label>Last day <input name="expiresOn" type="date"></label>
+            <label>Maximum uses <input name="maxUses" type="number"></label>
+          </div>
+          <div><button>Add promo code</button></div>
+        </form>
+        <div class="grid" id="promo-codes"></div>
       </div>
       <dialog id="service-dialog" aria-labelledby="service-dialog-title">
         <h2 id="service-dialog-title">Service</h2>

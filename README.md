@@ -31,6 +31,9 @@ Open http://localhost:3000. The database with demo data is created on the first 
 | `npm start` | Starts the website |
 | `npm run seed` | Deletes all data and loads the demo data again |
 
+If the website does not start after an update, the local database may have an old
+structure: run `npm run seed`.
+
 To change the port, copy `.env.example` to `.env` and edit it.
 
 ## Test accounts

@@ -40,23 +40,36 @@ CREATE TABLE IF NOT EXISTS working_hours (
   CHECK (start_time < end_time)
 ) STRICT;
 
+-- expires_on is the last day when the code works; codes are stored in upper case
+CREATE TABLE IF NOT EXISTS promo_codes (
+  id               INTEGER PRIMARY KEY,
+  code             TEXT NOT NULL UNIQUE,
+  discount_percent INTEGER NOT NULL CHECK (discount_percent BETWEEN 1 AND 100),
+  expires_on       TEXT NOT NULL,
+  max_uses         INTEGER NOT NULL CHECK (max_uses > 0),
+  is_active        INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1))
+) STRICT;
+
 -- date and times are local to the barbershop (Europe/Kyiv)
 CREATE TABLE IF NOT EXISTS bookings (
-  id         INTEGER PRIMARY KEY,
-  client_id  INTEGER NOT NULL REFERENCES users (id),
-  master_id  INTEGER NOT NULL REFERENCES masters (id),
-  service_id INTEGER NOT NULL REFERENCES services (id),
-  date       TEXT NOT NULL,
-  start_time TEXT NOT NULL,
-  end_time   TEXT NOT NULL,
-  price      INTEGER NOT NULL,
-  status     TEXT NOT NULL DEFAULT 'created'
-             CHECK (status IN ('created', 'confirmed', 'completed', 'cancelled')),
-  created_at TEXT NOT NULL,
+  id            INTEGER PRIMARY KEY,
+  client_id     INTEGER NOT NULL REFERENCES users (id),
+  master_id     INTEGER NOT NULL REFERENCES masters (id),
+  service_id    INTEGER NOT NULL REFERENCES services (id),
+  date          TEXT NOT NULL,
+  start_time    TEXT NOT NULL,
+  end_time      TEXT NOT NULL,
+  price         INTEGER NOT NULL,
+  promo_code_id INTEGER REFERENCES promo_codes (id),
+  final_price   INTEGER NOT NULL,
+  status        TEXT NOT NULL DEFAULT 'created'
+                CHECK (status IN ('created', 'confirmed', 'completed', 'cancelled')),
+  created_at    TEXT NOT NULL,
   CHECK (start_time < end_time)
 ) STRICT;
 
 CREATE INDEX IF NOT EXISTS bookings_client ON bookings (client_id);
+CREATE INDEX IF NOT EXISTS bookings_promo ON bookings (promo_code_id);
 
 -- Second line of defence against double booking, after the overlap check in code
 CREATE UNIQUE INDEX IF NOT EXISTS bookings_active_slot

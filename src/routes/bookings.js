@@ -3,10 +3,11 @@ import { requireRole, requireUser } from '../auth.js';
 import { config } from '../config.js';
 import { db, transaction } from '../db.js';
 import { ApiError, conflict, forbidden, notFound } from '../errors.js';
+import { applyDiscount, getUsablePromo } from '../promo.js';
 import { checkSlot, freeSlots } from '../schedule.js';
 import { localToEpoch, toMinutes } from '../time.js';
 import {
-  date, id, idParam, idText, integerText, oneOf, optional, slotTime, text, validate,
+  date, id, idParam, idText, integerText, oneOf, optional, promoCode, slotTime, text, validate,
 } from '../validate.js';
 
 export const bookingsRouter = Router();
@@ -24,13 +25,15 @@ const fromBookings = `
   FROM bookings b
   JOIN users c ON c.id = b.client_id
   JOIN masters m ON m.id = b.master_id
-  JOIN services s ON s.id = b.service_id`;
+  JOIN services s ON s.id = b.service_id
+  LEFT JOIN promo_codes p ON p.id = b.promo_code_id`;
 
 const selectBookings = `
-  SELECT b.id, b.status, b.date, b.start_time, b.end_time, b.price, b.created_at,
+  SELECT b.id, b.status, b.date, b.start_time, b.end_time, b.price, b.final_price, b.created_at,
          c.id AS client_id, c.name AS client_name, c.email AS client_email, c.phone AS client_phone,
          m.id AS master_id, m.name AS master_name,
-         s.id AS service_id, s.name AS service_name
+         s.id AS service_id, s.name AS service_name,
+         p.code AS promo_code
   ${fromBookings}`;
 
 const toBooking = (row) => ({
@@ -40,6 +43,8 @@ const toBooking = (row) => ({
   startTime: row.start_time,
   endTime: row.end_time,
   price: row.price,
+  promoCode: row.promo_code,
+  finalPrice: row.final_price,
   createdAt: row.created_at,
   client: {
     id: row.client_id,
@@ -156,7 +161,13 @@ bookingsRouter.get('/', (req, res) => {
 });
 
 bookingsRouter.post('/', requireRole('client'), (req, res) => {
-  const input = validate(req.body, { serviceId: id, masterId: id, date, time: slotTime });
+  const input = validate(req.body, {
+    serviceId: id,
+    masterId: id,
+    date,
+    time: slotTime,
+    promoCode: optional(promoCode),
+  });
 
   const bookingId = transaction(() => {
     const service = db
@@ -167,11 +178,13 @@ bookingsRouter.post('/', requireRole('client'), (req, res) => {
       throw notFound('Master');
     }
     const endTime = checkSlot({ ...input, duration: service.duration });
+    const promo = input.promoCode ? getUsablePromo(input.promoCode) : null;
     return db
       .prepare(
         `INSERT INTO bookings
-           (client_id, master_id, service_id, date, start_time, end_time, price, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+           (client_id, master_id, service_id, date, start_time, end_time,
+            price, promo_code_id, final_price, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         req.user.id,
@@ -181,6 +194,8 @@ bookingsRouter.post('/', requireRole('client'), (req, res) => {
         input.time,
         endTime,
         service.price,
+        promo?.id ?? null,
+        applyDiscount(service.price, promo?.discountPercent ?? 0),
         new Date().toISOString(),
       ).lastInsertRowid;
   });

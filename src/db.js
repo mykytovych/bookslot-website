@@ -15,8 +15,9 @@ db.function('contains_text', { deterministic: true }, (text, part) =>
   Number(text.toLowerCase().includes(part.toLowerCase())),
 );
 
-// Route modules prepare statements while loading, so the tables must already exist
-db.exec(schema);
+export function createSchema() {
+  db.exec(schema);
+}
 
 export function resetSchema() {
   const tables = db
@@ -25,7 +26,7 @@ export function resetSchema() {
   db.exec('PRAGMA foreign_keys = OFF');
   for (const { name } of tables) db.exec(`DROP TABLE "${name}"`);
   db.exec('PRAGMA foreign_keys = ON');
-  db.exec(schema);
+  createSchema();
 }
 
 // Takes the write lock first, so a check followed by a write cannot be interleaved

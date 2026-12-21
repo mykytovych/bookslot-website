@@ -109,7 +109,12 @@ export function bookingCard(booking, { isAdmin, onDone }) {
       field('Date', formatDate(booking.date)),
       field('Time', `${booking.startTime}-${booking.endTime}`),
       field('Master', booking.master.name),
-      field('Price', formatPrice(booking.price)),
+      field(
+        'Price',
+        booking.promoCode
+          ? `${formatPrice(booking.finalPrice)} (${formatPrice(booking.price)}, ${booking.promoCode})`
+          : formatPrice(booking.price),
+      ),
       isAdmin ? field('Client', booking.client.name) : null,
       isAdmin ? field('Contacts', `${booking.client.phone}, ${booking.client.email}`) : null,
     ),

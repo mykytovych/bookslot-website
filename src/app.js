@@ -6,6 +6,7 @@ import { errorHandler, notFound } from './errors.js';
 import { authRouter } from './routes/auth.js';
 import { bookingsRouter } from './routes/bookings.js';
 import { mastersRouter } from './routes/masters.js';
+import { promoCodesRouter } from './routes/promo-codes.js';
 import { servicesRouter } from './routes/services.js';
 
 export const app = express();
@@ -32,6 +33,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/services', servicesRouter);
 app.use('/api/masters', mastersRouter);
 app.use('/api/bookings', bookingsRouter);
+app.use('/api/promo-codes', promoCodesRouter);
 
 app.use('/api', () => {
   throw notFound('API endpoint');

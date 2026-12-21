@@ -9,6 +9,7 @@ const form = $('#booking-form');
 const message = $('#message');
 const fields = form.elements;
 let time = null;
+let discountPrice = null;
 
 const [services, masters] = await Promise.all([api('GET', '/services'), api('GET', '/masters')]);
 fields.serviceId.append(
@@ -23,11 +24,37 @@ fields.date.value = shopToday();
 const loadSlots = slotPicker($('#slots'), $('#slots-hint'), (picked) => {
   time = picked;
   $('#submit').disabled = !time;
+  showSummary();
+});
+
+function showSummary() {
   const service = services.find((s) => s.id === Number(fields.serviceId.value));
   $('#summary').textContent = time
-    ? `${service.name}, ${formatDate(fields.date.value)} at ${time}, ${formatPrice(service.price)}`
+    ? `${service.name}, ${formatDate(fields.date.value)} at ${time}, ${formatPrice(discountPrice ?? service.price)}`
     : '';
-});
+}
+
+async function checkPromo() {
+  const code = fields.promoCode.value.trim();
+  const hint = $('#promo-hint');
+  discountPrice = null;
+  hint.textContent = '';
+  if (code) {
+    try {
+      const promo = await api('POST', '/promo-codes/check', {
+        code,
+        serviceId: Number(fields.serviceId.value),
+      });
+      discountPrice = promo.finalPrice;
+      hint.textContent = `-${promo.discountPercent}%: ${formatPrice(promo.finalPrice)} instead of ${formatPrice(promo.price)}`;
+    } catch (error) {
+      hint.textContent = error.details[0]?.message ?? error.message;
+    }
+  }
+  showSummary();
+}
+fields.promoCode.addEventListener('change', checkPromo);
+fields.serviceId.addEventListener('change', checkPromo);
 
 function refresh() {
   const { serviceId, masterId, date } = Object.fromEntries(new FormData(form));
@@ -56,6 +83,7 @@ form.addEventListener('submit', async (event) => {
       masterId: Number(fields.masterId.value),
       date: fields.date.value,
       time,
+      promoCode: fields.promoCode.value.trim() || undefined,
     });
     location.href = '/bookings?booked';
   } catch (error) {
