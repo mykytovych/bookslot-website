@@ -3,6 +3,7 @@ import express from 'express';
 import { loadUser } from './auth.js';
 import { config } from './config.js';
 import { errorHandler, notFound } from './errors.js';
+import { apiDocsRouter } from './routes/api-docs.js';
 import { authRouter } from './routes/auth.js';
 import { bookingsRouter } from './routes/bookings.js';
 import { mastersRouter } from './routes/masters.js';
@@ -41,5 +42,6 @@ app.use('/api', () => {
   throw notFound('API endpoint');
 });
 
+app.use('/api-docs', apiDocsRouter);
 app.use(express.static(path.join(config.root, 'public'), { extensions: ['html'] }));
 app.use(errorHandler);

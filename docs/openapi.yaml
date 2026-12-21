@@ -1,0 +1,681 @@
+openapi: 3.0.3
+info:
+  title: BookSlot API
+  version: 1.0.0
+  description: |
+    Barbershop appointment booking.
+
+    Log in with `POST /api/auth/login` first: the browser keeps the session cookie and
+    sends it with the next requests. All dates and times are local to the shop (Europe/Kyiv).
+servers:
+  - url: /
+tags:
+  - name: Auth
+  - name: Profile
+  - name: Services
+  - name: Masters
+  - name: Bookings
+  - name: Promo codes
+  - name: System
+security:
+  - session: []
+
+paths:
+  /api/health:
+    get:
+      tags: [System]
+      summary: Check that the server is running
+      security: []
+      responses:
+        "200":
+          description: The server is running
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Health" }
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Create a client account and log in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Registration" }
+      responses:
+        "201":
+          description: Account created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Credentials" }
+      responses:
+        "200":
+          description: Logged in, the session cookie is set
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Log out
+      security: []
+      responses:
+        "204":
+          description: Logged out
+  /api/auth/me:
+    get:
+      tags: [Auth]
+      summary: Current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/profile:
+    patch:
+      tags: [Profile]
+      summary: Change name and phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProfileUpdate" }
+      responses:
+        "200":
+          description: Updated user
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+  /api/profile/photo:
+    get:
+      tags: [Profile]
+      summary: Own photo
+      responses:
+        "200":
+          description: Photo
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [Profile]
+      summary: Upload or replace the photo
+      description: JPG or PNG, up to 2 MB. The type is detected by the file content.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [photo]
+              properties:
+                photo: { type: string, format: binary }
+      responses:
+        "200":
+          description: Photo saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "415": { $ref: "#/components/responses/UnsupportedType" }
+    delete:
+      tags: [Profile]
+      summary: Delete the photo
+      responses:
+        "204":
+          description: Photo deleted
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/services:
+    get:
+      tags: [Services]
+      summary: List services
+      security: []
+      responses:
+        "200":
+          description: Visible services; the admin also gets hidden ones
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Service" }
+    post:
+      tags: [Services]
+      summary: Add a service (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewService" }
+      responses:
+        "201":
+          description: Service added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Service" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/services/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    patch:
+      tags: [Services]
+      summary: Change, hide or show a service (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ServiceUpdate" }
+      responses:
+        "200":
+          description: Updated service
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Service" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [Services]
+      summary: Hide a service (admin)
+      responses:
+        "204":
+          description: Service hidden
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/masters:
+    get:
+      tags: [Masters]
+      summary: List masters with working hours
+      security: []
+      responses:
+        "200":
+          description: Masters
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Master" }
+  /api/masters/{id}/slots:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Masters]
+      summary: Free time of a master
+      security: []
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: serviceId, in: query, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: Start times
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Slots" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/bookings:
+    get:
+      tags: [Bookings]
+      summary: List bookings
+      description: A client gets only their own bookings, the admin gets all of them.
+      parameters:
+        - { name: search, in: query, required: false, schema: { type: string, maxLength: 100 } }
+        - { name: status, in: query, required: false, schema: { $ref: "#/components/schemas/Status" } }
+        - { name: masterId, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: serviceId, in: query, required: false, schema: { type: integer, minimum: 1 } }
+        - { name: dateFrom, in: query, required: false, schema: { type: string, format: date } }
+        - { name: dateTo, in: query, required: false, schema: { type: string, format: date } }
+        - { name: page, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, required: false, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+      responses:
+        "200":
+          description: One page of bookings, the latest visits first
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BookingPage" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Bookings]
+      summary: Create a booking (client)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewBooking" }
+      responses:
+        "201":
+          description: Booking created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/bookings/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Bookings]
+      summary: Get a booking
+      responses:
+        "200":
+          description: Booking
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/bookings/{id}/slots:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      tags: [Bookings]
+      summary: Free time for moving a booking
+      parameters:
+        - { name: date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200":
+          description: Start times
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Slots" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+  /api/bookings/{id}/reschedule:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    post:
+      tags: [Bookings]
+      summary: Move a booking
+      description: A client can do it no later than 2 hours before the visit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewTime" }
+      responses:
+        "200":
+          description: Booking moved, its status is created again
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/bookings/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    post:
+      tags: [Bookings]
+      summary: Cancel a booking
+      description: A client can do it no later than 2 hours before the visit.
+      responses:
+        "200":
+          description: Booking cancelled
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/bookings/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    patch:
+      tags: [Bookings]
+      summary: Change the status (admin)
+      description: Allowed changes are created to confirmed or cancelled, confirmed to completed or cancelled.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StatusUpdate" }
+      responses:
+        "200":
+          description: Status changed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Booking" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/promo-codes:
+    get:
+      tags: [Promo codes]
+      summary: List promo codes (admin)
+      responses:
+        "200":
+          description: Promo codes
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PromoCode" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [Promo codes]
+      summary: Add a promo code (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NewPromoCode" }
+      responses:
+        "201":
+          description: Promo code added
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoCode" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/promo-codes/check:
+    post:
+      tags: [Promo codes]
+      summary: Price with a promo code (client)
+      description: Does not use the code up.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PromoCheck" }
+      responses:
+        "200":
+          description: Price with the discount
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromoPrice" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+  /api/promo-codes/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    delete:
+      tags: [Promo codes]
+      summary: Disable a promo code (admin)
+      responses:
+        "204":
+          description: Promo code disabled
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+components:
+  securitySchemes:
+    session: { type: apiKey, in: cookie, name: bookslot_session }
+
+  responses:
+    BadRequest:
+      description: Invalid data
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: Not logged in
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Forbidden:
+      description: No access
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    NotFound:
+      description: Not found
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: Conflict with a business rule
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    TooLarge:
+      description: The file is too large
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    UnsupportedType:
+      description: The file type is not supported
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code: { type: string, example: VALIDATION_ERROR }
+            message: { type: string, example: Some fields are not valid }
+            details:
+              type: array
+              description: Only for validation errors
+              items:
+                type: object
+                properties:
+                  field: { type: string, example: phone }
+                  message: { type: string, example: must look like +380XXXXXXXXX }
+    Health:
+      type: object
+      properties:
+        status: { type: string, example: ok }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        email: { type: string }
+        phone: { type: string }
+        role: { type: string, enum: [client, admin] }
+        photoUrl: { type: string, nullable: true }
+    Registration:
+      type: object
+      required: [name, email, phone, password]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 50, example: New Client }
+        email: { type: string, format: email, example: new.client@bookslot.test }
+        phone: { type: string, pattern: '^\+380\d{9}$', example: "+380671112233" }
+        password: { type: string, minLength: 8, maxLength: 72, example: Client123! }
+    Credentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, example: client@bookslot.test }
+        password: { type: string, example: Client123! }
+    ProfileUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 50, example: Ivan Petrenko }
+        phone: { type: string, pattern: '^\+380\d{9}$', example: "+380500000002" }
+    Service:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        durationMin: { type: integer }
+        price: { type: integer, description: UAH }
+        isActive: { type: boolean }
+    NewService:
+      type: object
+      required: [name, durationMin, price]
+      properties:
+        name: { type: string, minLength: 2, maxLength: 60, example: Head massage }
+        description: { type: string, maxLength: 300, example: Relaxing massage }
+        durationMin: { type: integer, minimum: 15, maximum: 240, example: 30 }
+        price: { type: integer, minimum: 0, maximum: 100000, example: 250 }
+    ServiceUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 60 }
+        description: { type: string, maxLength: 300 }
+        durationMin: { type: integer, minimum: 15, maximum: 240 }
+        price: { type: integer, minimum: 0, maximum: 100000 }
+        isActive: { type: boolean }
+      example: { price: 300 }
+    Master:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        bio: { type: string }
+        schedule:
+          type: array
+          description: Working days; a missing day is a day off
+          items:
+            type: object
+            properties:
+              weekday: { type: integer, minimum: 1, maximum: 7, description: 1 is Monday }
+              start: { type: string, example: "10:00" }
+              end: { type: string, example: "19:00" }
+    Slots:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        slots:
+          type: array
+          items: { type: string, example: "10:00" }
+    Status:
+      type: string
+      enum: [created, confirmed, completed, cancelled]
+    Booking:
+      type: object
+      properties:
+        id: { type: integer }
+        status: { $ref: "#/components/schemas/Status" }
+        date: { type: string, format: date }
+        startTime: { type: string, example: "10:00" }
+        endTime: { type: string, example: "11:00" }
+        price: { type: integer, description: "Price without a discount, UAH" }
+        promoCode: { type: string, nullable: true }
+        finalPrice: { type: integer, description: "Price to pay, UAH" }
+        createdAt: { type: string, format: date-time }
+        client:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+            email: { type: string }
+            phone: { type: string }
+        master:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+        service:
+          type: object
+          properties:
+            id: { type: integer }
+            name: { type: string }
+    BookingPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Booking" }
+        page: { type: integer }
+        limit: { type: integer }
+        total: { type: integer }
+        totalPages: { type: integer }
+    NewBooking:
+      type: object
+      required: [serviceId, masterId, date, time]
+      properties:
+        serviceId: { type: integer, example: 1 }
+        masterId: { type: integer, example: 1 }
+        date: { type: string, format: date }
+        time: { type: string, description: A multiple of 30 minutes, example: "10:00" }
+        promoCode: { type: string, example: WELCOME10 }
+    NewTime:
+      type: object
+      required: [date, time]
+      properties:
+        date: { type: string, format: date }
+        time: { type: string, description: A multiple of 30 minutes, example: "16:00" }
+    StatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { $ref: "#/components/schemas/Status" }
+      example: { status: confirmed }
+    PromoCode:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string }
+        discountPercent: { type: integer }
+        expiresOn: { type: string, format: date, description: The last day when the code works }
+        maxUses: { type: integer }
+        used: { type: integer, description: Bookings with this code that are not cancelled }
+        isActive: { type: boolean }
+    NewPromoCode:
+      type: object
+      required: [code, discountPercent, expiresOn, maxUses]
+      properties:
+        code: { type: string, pattern: '^[A-Za-z0-9]{3,20}$', example: SPRING25 }
+        discountPercent: { type: integer, minimum: 1, maximum: 100, example: 25 }
+        expiresOn: { type: string, format: date }
+        maxUses: { type: integer, minimum: 1, maximum: 100000, example: 10 }
+    PromoCheck:
+      type: object
+      required: [code, serviceId]
+      properties:
+        code: { type: string, example: WELCOME10 }
+        serviceId: { type: integer, example: 1 }
+    PromoPrice:
+      type: object
+      properties:
+        code: { type: string }
+        discountPercent: { type: integer }
+        price: { type: integer }
+        finalPrice: { type: integer }
