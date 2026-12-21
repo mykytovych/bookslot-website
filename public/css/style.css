@@ -125,7 +125,9 @@ button.link { min-height: 0; padding: 6px 0; border: 0; background: none; color:
 .booking dd { margin: 0; overflow-wrap: anywhere; }
 
 .status { padding: 2px 10px; border: 1px solid; border-radius: 99px; font-size: 0.85rem; font-weight: 600; }
-.status.created { color: var(--blue); }
+.status.created { color: var(--amber); }
+.status.confirmed { color: var(--blue); }
+.status.completed { color: var(--green); }
 .status.cancelled { color: var(--red); }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 20px; overflow-x: auto; }

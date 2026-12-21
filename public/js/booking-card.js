@@ -67,8 +67,23 @@ export function bookingCard(booking, { isAdmin, onDone }) {
   };
 
   const actions = el('div', { className: 'actions' });
-  const isOpen = booking.status !== 'cancelled';
-  if (isOpen && `${booking.date} ${booking.startTime}` > shopNow()) {
+  const isOpen = ['created', 'confirmed'].includes(booking.status);
+  const isAhead = `${booking.date} ${booking.startTime}` > shopNow();
+
+  const nextStatus = { created: 'confirmed', confirmed: isAhead ? null : 'completed' }[booking.status];
+  if (isAdmin && nextStatus) {
+    const next = el('button', {}, nextStatus === 'confirmed' ? 'Confirm' : 'Complete');
+    next.addEventListener('click', () =>
+      run(
+        next,
+        () => api('PATCH', `/bookings/${booking.id}/status`, { status: nextStatus }),
+        `The booking is ${nextStatus}`,
+      ),
+    );
+    actions.append(next);
+  }
+
+  if (isOpen && isAhead) {
     const move = el('button', { className: 'secondary' }, 'Reschedule');
     move.addEventListener('click', () => openReschedule(booking, onDone));
     const cancel = el('button', { className: 'danger' }, 'Cancel');

@@ -50,7 +50,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   start_time TEXT NOT NULL,
   end_time   TEXT NOT NULL,
   price      INTEGER NOT NULL,
-  status     TEXT NOT NULL DEFAULT 'created' CHECK (status IN ('created', 'cancelled')),
+  status     TEXT NOT NULL DEFAULT 'created'
+             CHECK (status IN ('created', 'confirmed', 'completed', 'cancelled')),
   created_at TEXT NOT NULL,
   CHECK (start_time < end_time)
 ) STRICT;

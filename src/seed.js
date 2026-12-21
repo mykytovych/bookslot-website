@@ -24,12 +24,22 @@ const masters = [
   { name: 'Olena Shevchuk', bio: 'Modern styles and kids haircuts', days: [3, 4, 5, 6, 7], hours: ['10:00', '18:00'] },
 ];
 
-// Dates are relative to the day of seeding: the nth working day of that master
+// Dates are relative to the day of seeding: the nth next or previous working day of that master
 const bookings = [
   { client: 2, master: 1, service: 1, workday: 1, time: '12:00', status: 'created' },
   { client: 2, master: 2, service: 2, workday: 2, time: '15:00', status: 'cancelled' },
   { client: 3, master: 1, service: 3, workday: 1, time: '14:00', status: 'created' },
-  { client: 3, master: 3, service: 4, workday: 2, time: '11:30', status: 'created' },
+  { client: 3, master: 3, service: 4, workday: 2, time: '11:30', status: 'confirmed' },
+  { client: 2, master: 1, service: 1, workday: -1, time: '11:00', status: 'completed' },
+  { client: 2, master: 2, service: 2, workday: -2, time: '12:00', status: 'completed' },
+  { client: 3, master: 3, service: 5, workday: -1, time: '13:00', status: 'completed' },
+  { client: 3, master: 1, service: 2, workday: -2, time: '10:00', status: 'cancelled' },
+  { client: 2, master: 3, service: 5, workday: -3, time: '15:00', status: 'completed' },
+  { client: 3, master: 2, service: 3, workday: -1, time: '16:00', status: 'confirmed' },
+  { client: 2, master: 2, service: 4, workday: 3, time: '13:00', status: 'confirmed' },
+  { client: 3, master: 3, service: 1, workday: 3, time: '10:00', status: 'created' },
+  { client: 2, master: 1, service: 2, workday: 4, time: '17:00', status: 'created' },
+  { client: 3, master: 2, service: 1, workday: 4, time: '18:00', status: 'confirmed' },
 ];
 
 function workdayDate({ days }, n) {
@@ -73,7 +83,10 @@ export async function seed() {
       const service = services[b.service - 1];
       const end = toTime(toMinutes(b.time) + service.duration);
       const date = workdayDate(masters[b.master - 1], b.workday);
-      addBooking.run(b.client, b.master, b.service, date, b.time, end, service.price, b.status, now);
+      const createdAt = b.workday < 0 ? `${addDays(date, -2)}T09:00:00.000Z` : now;
+      addBooking.run(
+        b.client, b.master, b.service, date, b.time, end, service.price, b.status, createdAt,
+      );
     }
   });
 }

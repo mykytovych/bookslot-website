@@ -5,10 +5,18 @@ import { db, transaction } from '../db.js';
 import { conflict, forbidden, notFound } from '../errors.js';
 import { checkSlot, freeSlots } from '../schedule.js';
 import { localToEpoch, toMinutes } from '../time.js';
-import { date, id, idParam, slotTime, validate } from '../validate.js';
+import { date, id, idParam, oneOf, slotTime, validate } from '../validate.js';
 
 export const bookingsRouter = Router();
 bookingsRouter.use(requireUser);
+
+const allowedStatusChanges = {
+  created: ['confirmed', 'cancelled'],
+  confirmed: ['completed', 'cancelled'],
+  completed: [],
+  cancelled: [],
+};
+const statuses = Object.keys(allowedStatusChanges);
 
 const selectBookings = `
   SELECT b.id, b.status, b.date, b.start_time, b.end_time, b.price, b.created_at,
@@ -48,11 +56,11 @@ function getBooking(user, bookingId) {
   return toBooking(row);
 }
 
+const msBefore = (booking) => localToEpoch(booking.date, booking.startTime) - Date.now();
+
+/** Time rules shared by rescheduling and cancelling. */
 function checkCanChange(user, booking) {
-  if (booking.status === 'cancelled') {
-    throw conflict('BOOKING_CLOSED', 'This booking is already cancelled');
-  }
-  const msLeft = localToEpoch(booking.date, booking.startTime) - Date.now();
+  const msLeft = msBefore(booking);
   if (msLeft <= 0) {
     throw conflict('BOOKING_STARTED', 'This visit has already started');
   }
@@ -62,6 +70,24 @@ function checkCanChange(user, booking) {
       `A booking can be changed no later than ${config.changeDeadlineHours} hours before the visit`,
     );
   }
+}
+
+function changeStatus(user, bookingId, status) {
+  transaction(() => {
+    const booking = getBooking(user, bookingId);
+    if (!allowedStatusChanges[booking.status].includes(status)) {
+      throw conflict(
+        'INVALID_STATUS_CHANGE',
+        `A ${booking.status} booking cannot become ${status}`,
+      );
+    }
+    if (status === 'cancelled') checkCanChange(user, booking);
+    if (status === 'completed' && msBefore(booking) > 0) {
+      throw conflict('VISIT_NOT_STARTED', 'A visit can be completed only after it starts');
+    }
+    db.prepare('UPDATE bookings SET status = ? WHERE id = ?').run(status, bookingId);
+  });
+  return getBooking(user, bookingId);
 }
 
 bookingsRouter.get('/', (req, res) => {
@@ -132,6 +158,9 @@ bookingsRouter.post('/:id/reschedule', (req, res) => {
 
   transaction(() => {
     const booking = getBooking(req.user, bookingId);
+    if (allowedStatusChanges[booking.status].length === 0) {
+      throw conflict('BOOKING_CLOSED', `A ${booking.status} booking cannot be moved`);
+    }
     checkCanChange(req.user, booking);
     const endTime = checkSlot({
       ...input,
@@ -139,21 +168,20 @@ bookingsRouter.post('/:id/reschedule', (req, res) => {
       duration: durationOf(booking),
       exceptBookingId: bookingId,
     });
-    db.prepare('UPDATE bookings SET date = ?, start_time = ?, end_time = ? WHERE id = ?').run(
-      input.date,
-      input.time,
-      endTime,
-      bookingId,
-    );
+    // The new time has to be confirmed again
+    db.prepare(
+      `UPDATE bookings SET date = ?, start_time = ?, end_time = ?, status = 'created' WHERE id = ?`,
+    ).run(input.date, input.time, endTime, bookingId);
   });
   res.json(getBooking(req.user, bookingId));
 });
 
 bookingsRouter.post('/:id/cancel', (req, res) => {
+  res.json(changeStatus(req.user, idParam(req), 'cancelled'));
+});
+
+bookingsRouter.patch('/:id/status', requireRole('admin'), (req, res) => {
   const bookingId = idParam(req);
-  transaction(() => {
-    checkCanChange(req.user, getBooking(req.user, bookingId));
-    db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(bookingId);
-  });
-  res.json(getBooking(req.user, bookingId));
+  const { status } = validate(req.body, { status: oneOf(statuses) });
+  res.json(changeStatus(req.user, bookingId, status));
 });
